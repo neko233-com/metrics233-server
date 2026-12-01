@@ -30,7 +30,7 @@ func TestCollectorSecretsRemainEncryptedMaskedAndDurable(t *testing.T) {
 	target.Name = "cache"
 	_, err = db.SaveTarget(ctx, target)
 	require.NoError(t, err)
-	require.NoError(t, db.DB.Close())
+	require.NoError(t, db.Close())
 	db, err = store.Open(path)
 	require.NoError(t, err)
 	secrets, err := db.TargetSecrets(ctx, target.ID)
@@ -48,7 +48,7 @@ func TestCollectorSecretsRemainEncryptedMaskedAndDurable(t *testing.T) {
 	secrets, err = db.TargetSecrets(ctx, target.ID)
 	require.NoError(t, err)
 	assert.Empty(t, secrets)
-	require.NoError(t, db.DB.Close())
+	require.NoError(t, db.Close())
 	require.NoError(t, os.Remove(filepath.Join(filepath.Dir(path), "secrets.key")))
 	_, err = store.Open(path)
 	require.ErrorContains(t, err, "secrets.key is missing")

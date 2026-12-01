@@ -3,7 +3,7 @@
 Use `METRICSPANEL_AUTH=local` for account/password backoffice access. Clear `METRICSPANEL_TOKEN`: when present,
 it remains a compatibility Admin credential even in local mode. Reporting applications use only
 `METRICSPANEL_INGEST_TOKEN`; it cannot read data, sign in, create accounts or change policy. See
-[reporting access](reporting-access.md) for the exact five POST paths.
+[reporting access](reporting-access.md) for the exact nine POST paths.
 
 ## Initialize before public exposure
 
@@ -55,6 +55,6 @@ must keep that state inaccessible until offline initialization finishes.
 ## Verification scope
 
 Linux fixtures exercise protected paths, real catalog creation/authentication, repeat rejection and secret-free
-metadata. Real local TLS tests cover login/cookie/logout, all five ingest protocols, source-policy rejection,
+metadata. Real local TLS tests cover login/cookie/logout, all nine ingest routes, source-policy rejection,
 duplicate credentials and custom-authorizer fail-closed behavior. These checks do not constitute a production
 account switch or a user-operated password initialization.

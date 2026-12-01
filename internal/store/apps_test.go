@@ -17,7 +17,7 @@ func TestAppSecretsVersionsParentLifecycleAndRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "control.db")
 	s, err := Open(path)
 	require.NoError(t, err)
-	defer func() { s.DB.Close() }()
+	defer func() { s.Close() }()
 	parent := model.Plugin{ID: "test-app", PackageID: "test-app", Type: "app", Enabled: true, InstalledAt: 233}
 	child := model.Plugin{ID: "child-datasource", PackageID: "test-app", Type: "datasource", Enabled: true}
 	require.NoError(t, s.SavePluginPackage(ctx, []model.Plugin{parent, child}))
@@ -41,7 +41,7 @@ func TestAppSecretsVersionsParentLifecycleAndRestart(t *testing.T) {
 	assert.NotContains(t, string(sealed), "app-secret-233")
 	_, err = s.openSecrets(parent.ID, sealed)
 	require.Error(t, err, "app secrets must not be interchangeable with datasource ciphertext")
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = Open(path)
 	require.NoError(t, err)
 	secrets, err := s.AppSecrets(ctx, parent.ID)
@@ -72,7 +72,7 @@ func TestAppSecretsVersionsParentLifecycleAndRestart(t *testing.T) {
 	saved, err = s.SaveAppSettings(ctx, parent.ID, model.AppSettingsInput{Version: &version, SecureJSONFields: map[string]bool{"apiKey": false}})
 	require.NoError(t, err)
 	assert.Empty(t, saved.SecureJSONFields)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	keyPath := filepath.Join(filepath.Dir(path), "secrets.key")
 	key, err := os.ReadFile(keyPath)
 	require.NoError(t, err)

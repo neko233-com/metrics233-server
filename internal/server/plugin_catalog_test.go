@@ -142,7 +142,7 @@ func TestPluginCatalogRoutesCoexistWithCompleteServerHandler(t *testing.T) {
 	database, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
 	server := New(database, "catalog-workspace-token", 30)
-	t.Cleanup(func() { server.Live.Close(); server.Plugins.Close(); database.DB.Close() })
+	t.Cleanup(func() { server.Live.Close(); server.Plugins.Close(); database.Close() })
 	var handler http.Handler
 	require.NotPanics(t, func() { handler = server.Handler() }, "catalog discovery must coexist with installed plugin app-settings routes")
 	for _, path := range []string{

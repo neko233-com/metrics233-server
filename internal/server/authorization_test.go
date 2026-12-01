@@ -29,7 +29,7 @@ func authorizationServer(t *testing.T) *Server {
 	db, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
 	s := New(db, "legacy-shared-token", 30)
-	t.Cleanup(func() { s.Live.Close(); s.Plugins.Close(); require.NoError(t, db.DB.Close()) })
+	t.Cleanup(func() { s.Live.Close(); s.Plugins.Close(); require.NoError(t, db.Close()) })
 	return s
 }
 

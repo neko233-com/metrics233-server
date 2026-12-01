@@ -19,7 +19,7 @@ func benchmarkStore(tb testing.TB) *store.Store {
 	if err != nil {
 		tb.Fatal(err)
 	}
-	tb.Cleanup(func() { _ = s.DB.Close() })
+	tb.Cleanup(func() { _ = s.Close() })
 	return s
 }
 

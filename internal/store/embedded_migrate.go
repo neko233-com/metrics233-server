@@ -198,7 +198,7 @@ func (s *Store) MigrateEmbedded(ctx context.Context, opt MigrationOptions) (resu
 	if err = os.Chmod(filepath.Join(backup, "control.db"), 0600); err != nil {
 		return result, err
 	}
-	for _, name := range []string{"secrets.key", "identity.db"} {
+	for _, name := range []string{"secrets.key", "identity.db", "telemetry.db"} {
 		source := filepath.Join(filepath.Dir(s.Path), name)
 		info, e := os.Lstat(source)
 		if errors.Is(e, os.ErrNotExist) {
@@ -207,7 +207,7 @@ func (s *Store) MigrateEmbedded(ctx context.Context, opt MigrationOptions) (resu
 		if e != nil || !info.Mode().IsRegular() {
 			return result, errors.New("backup source must be a regular file")
 		}
-		if name == "identity.db" {
+		if name == "identity.db" || name == "telemetry.db" {
 			db, e := sql.Open("sqlite", source)
 			if e != nil {
 				return result, e
@@ -230,7 +230,7 @@ func (s *Store) MigrateEmbedded(ctx context.Context, opt MigrationOptions) (resu
 			return result, err
 		}
 	}
-	for _, name := range []string{"control.db", "secrets.key", "identity.db"} {
+	for _, name := range []string{"control.db", "secrets.key", "identity.db", "telemetry.db"} {
 		f, e := os.OpenFile(filepath.Join(backup, name), os.O_RDWR, 0)
 		if errors.Is(e, os.ErrNotExist) {
 			continue

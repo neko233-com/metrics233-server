@@ -17,7 +17,7 @@ func TestGroupMutationGatesEveryAffectedGroupAndReleasesOnCancellation(t *testin
 	ctx := context.Background()
 	s, err := store.Open(filepath.Join(t.TempDir(), "gates.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e := New(s, promcompat.New(s))
 	rules := []model.AlertRule{{UID: "a", Title: "A", Expr: "vector(1)"}, {UID: "b", Title: "B", Expr: "vector(1)"}}
 	_, err = e.ReplaceRuleGroup(ctx, "general", "source", 30, rules, "api")

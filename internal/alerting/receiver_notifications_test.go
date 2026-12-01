@@ -169,10 +169,10 @@ func TestNativeReceiverMixedSMTPPartitionsPartialACKRestartAndFrozenProducerBund
 	require.NoError(t, e.Store.DB.QueryRow(`SELECT sum(notified) FROM alert_notification_group_members`).Scan(&notified))
 	require.Zero(t, notified, "partial native firing ACK must not depend on legacy global notified")
 	path := e.Store.Path
-	require.NoError(t, e.Store.DB.Close())
+	require.NoError(t, e.Store.Close())
 	reopened, err := store.Open(path)
 	require.NoError(t, err)
-	defer reopened.DB.Close()
+	defer reopened.Close()
 	require.NoError(t, reopened.InitializeReceiverSchema(ctx))
 	e.Store = reopened
 	evaluateGroup(t, e, at.Add(time.Second), map[string]float64{"old-a": 0, "old-b": 0, "live": 1})
@@ -229,10 +229,10 @@ func TestNativeReceiverSMTPRecipientRetryRestartsWithoutReplayingACK(t *testing.
 	require.NoError(t, e.Store.DB.QueryRow(`SELECT count(*) FROM alert_receiver_source_preparations`).Scan(&prepared))
 	require.Equal(t, 1, prepared)
 	path := e.Store.Path
-	require.NoError(t, e.Store.DB.Close())
+	require.NoError(t, e.Store.Close())
 	reopened, err := store.Open(path)
 	require.NoError(t, err)
-	defer reopened.DB.Close()
+	defer reopened.Close()
 	require.NoError(t, reopened.InitializeReceiverSchema(ctx))
 	e.Store = reopened
 	processGroup(t, e, at.Add(2*time.Second), true)

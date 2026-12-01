@@ -54,10 +54,10 @@ func TestAnnotationsDurabilityIdempotencyFilteringAndAtomicPatches(t *testing.T)
 	for err := range errs {
 		require.NoError(t, err)
 	}
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	items, err = s.Annotations(ctx, model.AnnotationQuery{ID: first.ID})
 	require.NoError(t, err)
 	require.Len(t, items, 1)

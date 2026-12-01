@@ -69,7 +69,10 @@ page.on("response", (response) => {
 try {
   await page.goto(endpoint, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".app-shell", { timeout: 15000 });
-  await page.waitForSelector("#getting-started-title", { timeout: 10000 });
+  await page.locator("#workspace-content h1, #workspace-content [role=status]").first().waitFor({
+    state: "visible",
+    timeout: 10000,
+  });
   const nav = await page.locator("aside nav button").count();
   await page.locator("aside nav").getByRole("button", { name: /^(Saved views|监控视图)$/ }).click();
   await page.getByRole("button", { name: /Import dashboard|导入仪表盘/ }).click();

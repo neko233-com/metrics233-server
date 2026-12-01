@@ -16,7 +16,7 @@ func queryPlanStore(tb testing.TB) *Store {
 	tb.Helper()
 	s, err := Open(filepath.Join(tb.TempDir(), "query.db"))
 	require.NoError(tb, err)
-	tb.Cleanup(func() { require.NoError(tb, s.DB.Close()) })
+	tb.Cleanup(func() { require.NoError(tb, s.Close()) })
 	return s
 }
 

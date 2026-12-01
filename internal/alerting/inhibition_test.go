@@ -113,10 +113,10 @@ func TestInhibitionMultipleSourcesSilencedSourceRestartAndConcurrentResume(t *te
 	stableID := history[0].ID
 	assert.Equal(t, "Inhibited", history[0].LastError)
 	assert.Zero(t, history[0].Attempts)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e.Store = s
 	processGroup(t, e, at.Add(2*time.Second), false)
 	inhibitionRuntime(t, s, source, at.Add(3*time.Second), []model.AlertInstance{inhibitionInstance("s1", "source", "a", "Normal"), inhibitionInstance("s2", "source", "a", "NoData")}, true)
@@ -172,10 +172,10 @@ func TestInhibitionRecoveryWhileMutedNeverReplaysAfterRestart(t *testing.T) {
 			}
 			processGroup(t, e, at.Add(3*time.Second), false)
 			inhibitionRuntime(t, s, target, at.Add(4*time.Second), []model.AlertInstance{inhibitionInstance("t", "target", "a", "Normal")}, true)
-			require.NoError(t, s.DB.Close())
+			require.NoError(t, s.Close())
 			s, err = store.Open(path)
 			require.NoError(t, err)
-			defer s.DB.Close()
+			defer s.Close()
 			e.Store = s
 			require.NoError(t, s.DeleteAlertRule(ctx, source.UID))
 			processGroup(t, e, at.Add(10*time.Second), false)
@@ -450,7 +450,7 @@ func TestNotificationOrganizationOwnerUngroupedGroupedAndTemplates(t *testing.T)
 			defer webhook.Close()
 			s, err := store.OpenForOrganization(filepath.Join(t.TempDir(), "org2.db"), 2)
 			require.NoError(t, err)
-			defer s.DB.Close()
+			defer s.Close()
 			point := addNotificationPoint(t, s, webhook.URL)
 			point.TitleTemplate = `{{range .Alerts}}{{.OrgID}}{{end}}`
 			_, err = s.SaveContactPoint(ctx, model.ContactPointInput{ContactPoint: point})

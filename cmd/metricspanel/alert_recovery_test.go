@@ -31,7 +31,7 @@ func TestAgentRecoveryEvaluationSurvivesReopenedDatabase(t *testing.T) {
 	}
 	app.Alerts.GraphSource = query
 	host := httptest.NewServer(app.Handler())
-	t.Cleanup(func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.DB.Close() })
+	t.Cleanup(func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.Close() })
 	file := filepath.Join(dir, "rule.json")
 	body := `{"uid":"agent-recovery","title":"Agent recovery","execution":"grafana","grafana":{"condition":"C","data":[{"refId":"A","datasourceUid":"metricspanel","model":{"expr":"vector(101)","instant":true}},{"refId":"C","datasourceUid":"__expr__","model":{"type":"threshold","expression":"A","conditions":[{"evaluator":{"type":"gt","params":[100]},"unloadEvaluator":{"type":"lt","params":[80]}}]}}]}}`
 	require.NoError(t, os.WriteFile(file, []byte(body), 0600))
@@ -47,7 +47,7 @@ func TestAgentRecoveryEvaluationSurvivesReopenedDatabase(t *testing.T) {
 	host.Close()
 	app.Plugins.Close()
 	app.Live.Close()
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(db)
 	require.NoError(t, err)
 	app = server.New(s, "", 30)

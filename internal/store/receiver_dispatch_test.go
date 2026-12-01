@@ -124,10 +124,10 @@ func TestReceiverDispatchIndependentChannelsFrozenSnapshotsAndRestart(t *testing
 		require.NoError(t, rows.Close())
 	}
 	path := s.Path
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	require.NoError(t, s.InitializeReceiverSchema(ctx))
 	c, err = s.ClaimReceiverDelivery(ctx, at.Add(3*time.Second), time.Minute)
 	require.NoError(t, err)
@@ -245,10 +245,10 @@ func TestReceiverDeliveryClaimCASConcurrentExpiryAndCheckpointRestart(t *testing
 	require.True(t, out[0].Sent)
 	// Simulate crash after persisted remote ACK, before Finish clears the lease.
 	path := s.Path
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	require.NoError(t, s.InitializeReceiverSchema(ctx))
 	_, err = s.ClaimReceiverDelivery(ctx, later.Add(time.Minute+time.Second), time.Minute)
 	require.ErrorIs(t, err, sql.ErrNoRows)
@@ -459,10 +459,10 @@ func TestReceiverSMTPRecipientACKRetryAndRestart(t *testing.T) {
 	}
 	assert.Equal(t, map[string]int{"sent": 1, "pending": 1}, states)
 	path := s.Path
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	require.NoError(t, s.InitializeReceiverSchema(ctx))
 	c, err = s.ClaimReceiverDelivery(ctx, at.Add(2*time.Second), time.Minute)
 	require.NoError(t, err)
@@ -522,12 +522,12 @@ func TestReceiverOnlyNewSecretsMissingKeyPreOpenGuard(t *testing.T) {
 		require.NoError(t, err)
 	}
 	path := s.Path
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	key := filepath.Join(filepath.Dir(path), "secrets.key")
 	require.NoError(t, os.Remove(key))
 	opened, err := Open(path)
 	if opened != nil {
-		opened.DB.Close()
+		opened.Close()
 	}
 	require.ErrorContains(t, err, "restore the original key")
 	_, err = os.Stat(key)
@@ -680,7 +680,7 @@ func TestReceiverIndependentStoreConnectionsCannotDoubleClaim(t *testing.T) {
 	for range 7 {
 		other, err := Open(s.Path)
 		require.NoError(t, err)
-		defer other.DB.Close()
+		defer other.Close()
 		require.NoError(t, other.InitializeReceiverSchema(ctx))
 		stores = append(stores, other)
 	}
@@ -878,7 +878,7 @@ func TestReceiverSafeSendSameLeaseReloadsDurableACKAfterFinishFailure(t *testing
 			copied := *c
 			other, err := Open(s.Path)
 			require.NoError(t, err)
-			defer other.DB.Close()
+			defer other.Close()
 			require.NoError(t, other.InitializeReceiverSchema(ctx))
 			out, err = other.SendClaimedReceiverDelivery(ctx, &copied)
 			require.NoError(t, err)
@@ -927,7 +927,7 @@ func TestReceiverSafeSendSerializesCopiedHandlesAcrossStoreConnections(t *testin
 	defer c.Close()
 	other, err := Open(s.Path)
 	require.NoError(t, err)
-	defer other.DB.Close()
+	defer other.Close()
 	require.NoError(t, other.InitializeReceiverSchema(ctx))
 	done := make(chan error, 1)
 	go func() { _, err := s.SendClaimedReceiverDelivery(ctx, c); done <- err }()
@@ -992,10 +992,10 @@ func TestReceiverSafeSendReplacesOrphanLatchAfterLeaseReclaimAndRestart(t *testi
 	// Simulate process death before Finish and latch release. The new lease has a
 	// new token; it may override the stale latch while retaining the first ACK.
 	path := s.Path
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	require.NoError(t, s.InitializeReceiverSchema(ctx))
 	reclaimed, err := s.ClaimReceiverDelivery(ctx, at.Add(time.Minute+time.Second), time.Minute)
 	require.NoError(t, err)
@@ -1087,7 +1087,7 @@ func TestReceiverSafeSendRetriesSQLiteContentionWithoutConsumingAttempts(t *test
 	defer c.Close()
 	other, err := Open(s.Path)
 	require.NoError(t, err)
-	defer other.DB.Close()
+	defer other.Close()
 	writer, err := other.DB.BeginTx(ctx, nil)
 	require.NoError(t, err)
 	defer writer.Rollback()
@@ -1137,7 +1137,7 @@ func TestReceiverSafeSendSQLiteContentionHonorsCallerCancellation(t *testing.T) 
 	defer c.Close()
 	other, err := Open(s.Path)
 	require.NoError(t, err)
-	defer other.DB.Close()
+	defer other.Close()
 	writer, err := other.DB.BeginTx(ctx, nil)
 	require.NoError(t, err)
 	defer writer.Rollback()
@@ -1179,7 +1179,7 @@ func TestReceiverClaimRetriesSQLiteContentionAndHonorsCancellation(t *testing.T)
 	require.NoError(t, err)
 	other, err := Open(s.Path)
 	require.NoError(t, err)
-	defer other.DB.Close()
+	defer other.Close()
 	writer, err := other.DB.BeginTx(ctx, nil)
 	require.NoError(t, err)
 	defer writer.Rollback()
@@ -1241,7 +1241,7 @@ func TestReceiverSQLiteExtendedBusySnapshotIsTypedContention(t *testing.T) {
 	require.NoError(t, err)
 	other, err := Open(s.Path)
 	require.NoError(t, err)
-	defer other.DB.Close()
+	defer other.Close()
 	reader, err := s.DB.BeginTx(ctx, nil)
 	require.NoError(t, err)
 	defer reader.Rollback()

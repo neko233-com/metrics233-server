@@ -10,7 +10,7 @@ import (
 func TestReportingObservationEvictionNeverEvictsPolicy(t *testing.T) {
 	s, err := Open(t.TempDir() + "/sources.db")
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	view, err := s.ReportingSources(ctx)
 	require.NoError(t, err)

@@ -39,7 +39,7 @@ func ValidateIngestTokenConfig(authMode, managementToken, ingestToken string) er
 // WithLocalIngestAuthentication composes local accounts with the reporting-only
 // credential. The shared exact-route/credential checks run before login, setup,
 // public assets or session handling, including when a browser cookie is present.
-// Only the five POST ingest requests bypass browser authentication; they receive
+// Only exact POST ingest requests bypass browser authentication; they receive
 // an Editor system principal scoped to this physical store, never an Admin.
 func (s *Server) WithLocalIngestAuthentication(application http.Handler, wrap func(http.Handler) http.Handler) http.Handler {
 	local := wrap(application)
@@ -74,12 +74,12 @@ func (s *Server) ConfigureIngestToken(authMode, token string) error {
 	return nil
 }
 
-func exactMetricIngestRequest(r *http.Request) bool {
+func exactReportingIngestRequest(r *http.Request) bool {
 	if r.Method != http.MethodPost {
 		return false
 	}
 	switch r.URL.Path {
-	case "/api/v1/ingest", "/api/v1/write", "/prometheus/api/v1/write", "/v1/metrics", "/otlp/v1/metrics":
+	case "/api/v1/ingest", "/api/v1/write", "/prometheus/api/v1/write", "/v1/metrics", "/otlp/v1/metrics", "/v1/traces", "/otlp/v1/traces", "/v1/logs", "/otlp/v1/logs":
 		return true
 	}
 	return false
@@ -105,7 +105,7 @@ func (s *Server) restrictIngestOnlyCredential(w http.ResponseWriter, r *http.Req
 	if !matched {
 		return false
 	}
-	if !malformed && exactMetricIngestRequest(r) {
+	if !malformed && exactReportingIngestRequest(r) {
 		return false
 	}
 	s.secureHeaders(w, r)
@@ -113,7 +113,7 @@ func (s *Server) restrictIngestOnlyCredential(w http.ResponseWriter, r *http.Req
 	if malformed {
 		fail(w, http.StatusUnauthorized, errors.New("one Bearer authorization field is required"))
 	} else {
-		fail(w, http.StatusForbidden, errors.New("ingest-only token may only report metrics"))
+		fail(w, http.StatusForbidden, errors.New("ingest-only token may only report telemetry"))
 	}
 	return true
 }

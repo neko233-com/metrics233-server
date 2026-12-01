@@ -1,6 +1,6 @@
 # Reporting sources and access
 
-The **Reporting sources / 上报来源** page lists native JSON, Prometheus remote-write and OTLP/HTTP senders that actually wrote samples. Scrape targets remain under Collectors; internal self-metrics are not external reporters. Source timestamps use server receipt time, not client sample timestamps. A manual policy entry with no observation is shown as not yet reported, never as an online service.
+The **Reporting sources / 上报来源** page lists native JSON, Prometheus remote-write and OTLP/HTTP senders that actually wrote data points, spans or log records. Scrape targets remain under Collectors; internal self-metrics are not external reporters. Source timestamps use server receipt time, not client sample timestamps. A manual policy entry with no observation is shown as not yet reported, never as an online service.
 
 The security identity is a canonical client IP, shared across every ingest protocol and alias. IPv4-mapped IPv6 normalizes to IPv4. `service_name`, `service` and `job` are bounded display hints only: changing a label cannot evade a blocked IP. Machines behind the same NAT share a policy. A rotating address requires updating its policy; IP policy is not proof of a person's identity.
 

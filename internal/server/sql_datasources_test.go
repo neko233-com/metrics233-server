@@ -95,7 +95,7 @@ func TestSQLSourceMacrosMatchDialectsAndDoNotTouchLiterals(t *testing.T) {
 func TestSQLRowsFrameNullableTypesAndLimits(t *testing.T) {
 	storage, err := store.Open(filepath.Join(t.TempDir(), "rows.db"))
 	require.NoError(t, err)
-	defer storage.DB.Close()
+	defer storage.Close()
 	_, err = storage.DB.Exec(`CREATE TABLE typed_sql_fixture(i BIGINT,n DECIMAL,b BOOLEAN,ts TIMESTAMP,label TEXT,payload BLOB)`)
 	require.NoError(t, err)
 	_, err = storage.DB.Exec(`INSERT INTO typed_sql_fixture VALUES(?,?,?,?,?,?),(NULL,NULL,NULL,NULL,NULL,NULL)`, 7, "23.30", true, "2026-10-12T10:30:00Z", "orders", []byte{0, 1, 2})
@@ -174,7 +174,7 @@ func ptrSQL[T any](value T) *T { return &value }
 func TestSQLSourceDiscoveryCRUDSecretsAndPoolInvalidation(t *testing.T) {
 	storage, err := store.Open(filepath.Join(t.TempDir(), "sql-source.db"))
 	require.NoError(t, err)
-	defer storage.DB.Close()
+	defer storage.Close()
 	app := New(storage, "sql-source-token", 30)
 	defer app.Plugins.Close()
 	defer app.Live.Close()

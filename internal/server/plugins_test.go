@@ -24,7 +24,7 @@ func TestSignedPluginAssetsAuthenticationScopeAndLifecycle(t *testing.T) {
 	token := "plugin-test-token-233"
 	s, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	srv := server.New(s, token, 30)
 	defer srv.Plugins.Close()
 	h := srv.Handler()

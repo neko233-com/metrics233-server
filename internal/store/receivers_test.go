@@ -17,7 +17,7 @@ func receiverStore(t *testing.T) *Store {
 	s, err := Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
 	require.NoError(t, s.InitializeReceiverSchema(context.Background()))
-	t.Cleanup(func() { _ = s.DB.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 	return s
 }
 func receiverInput(v model.Receiver) model.ReceiverInput {
@@ -173,10 +173,10 @@ func TestReceiverEncryptionPurposeOrganizationUIDRevisionAndRestart(t *testing.T
 	wrongKey := &Store{DB: s.DB, secretKey: make([]byte, 32)}
 	assert.ErrorIs(t, wrongKey.InitializeReceiverSchema(ctx), ErrReceiverSnapshot)
 	path := s.Path
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	reopened, err := Open(path)
 	require.NoError(t, err)
-	defer reopened.DB.Close()
+	defer reopened.Close()
 	require.NoError(t, reopened.InitializeReceiverSchema(ctx))
 	got, err := reopened.Receiver(ctx, v.UID)
 	require.NoError(t, err)
@@ -187,7 +187,7 @@ func TestReceiverLegacyMigrationPreservesBusinessDataAndDoesNotDispatch(t *testi
 	ctx := context.Background()
 	s, err := Open(filepath.Join(t.TempDir(), "legacy.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	for _, uid := range []string{"legacy-a", "legacy-b"} {
 		token := "legacy-bearer"
 		_, err = s.SaveContactPoint(ctx, model.ContactPointInput{ContactPoint: model.ContactPoint{UID: uid, Name: "Duplicate legacy name", URL: "https://example.test/legacy-url-secret"}, BearerToken: &token})

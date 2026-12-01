@@ -24,7 +24,8 @@ service availability follows independent application checks.
 
 Download the Grafana dashboard and bind its Prometheus input to the Metrics233 application URL ending in
 `/prometheus`. Grafana queries from its server using a workspace identity with read permission and HTTPS in production.
-Use the existing Tempo or Loki integrations in Explore after configuring the corresponding live data source.
+Use the native Traces and Logs views in Explore for OTLP data stored by this Metrics233 instance. Tempo/Loki adapters
+remain optional for teams that already operate external backends; the game monitoring path needs neither service.
 
 ## Connect
 
@@ -33,16 +34,13 @@ Choose the protocol already supported by the application:
 | Application integration | Receiver |
 | --- | --- |
 | Prometheus/OpenMetrics exporter | Add its `/metrics` URL under Collectors |
-| OpenTelemetry metrics SDK | OTLP/HTTP `POST /v1/metrics` (alias `/otlp/v1/metrics`) |
+| OpenTelemetry SDK | Actively push OTLP/HTTP metrics, traces and logs to `/v1/metrics`, `/v1/traces` and `/v1/logs` |
 | Prometheus remote write v1 | `POST /api/v1/write` |
 | Scripts or JSON-first clients | `POST /api/v1/ingest` |
 
-For Go applications, [metrics233-lib-go](https://github.com/neko233-com/metrics233-lib-go) provides a standalone,
-standard-library-only client: `client.WithLabels(labels).Counter(name).Inc()` and `Gauge(name).Set(value)` record
-locally; `Push(ctx)` sends a snapshot. `Batch().Counter(name, delta).Gauge(name, value).Commit()` atomically records
-a group without network I/O. Start `Run` explicitly in an application-owned goroutine and call `Close` with a fresh
-bounded shutdown context. The SDK documents queue/series limits, retries and cumulative Counter semantics; it
-does not add automatic initialization or require importing server packages.
+Applications use their OpenTelemetry SDK's OTLP/HTTP exporter to initiate outbound requests to Metrics233. Metrics233
+does not connect back to the application or scrape its business process. Prometheus/OpenMetrics pull remains an
+optional compatibility path for exporters that do not offer OTLP.
 
 Use workspace authentication and `Content-Type: application/json` for native JSON. A payload example:
 

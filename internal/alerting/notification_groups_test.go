@@ -88,10 +88,10 @@ func TestNotificationGroupWaitRestartMembersRecoveryAndRepeat(t *testing.T) {
 	evaluateGroup(t, e, at, map[string]float64{"a": 1})
 	processGroup(t, e, at.Add(2*time.Second), false)
 	evaluateGroup(t, e, at.Add(time.Second), map[string]float64{"a": 9, "b": 2})
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e.Store = s
 	var workers sync.WaitGroup
 	for range 2 {
@@ -130,10 +130,10 @@ func TestNotificationGroupWaitRestartMembersRecoveryAndRepeat(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, countResolved)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e.Store = s
 	processGroup(t, e, at.Add(12*time.Second), false)
 	processGroup(t, e, at.Add(13*time.Second), true)
@@ -255,10 +255,10 @@ func TestNotificationGroupTimeIntervalsDSTOverlapRestartAndRecovery(t *testing.T
 			if resolve {
 				evaluateGroup(t, e, at.Add(time.Second), map[string]float64{"a": 0})
 			}
-			require.NoError(t, s.DB.Close())
+			require.NoError(t, s.Close())
 			s, err = store.Open(path)
 			require.NoError(t, err)
-			defer s.DB.Close()
+			defer s.Close()
 			e.Store = s
 			processGroup(t, e, at.Add(105*time.Second), !resolve)
 			if resolve {
@@ -270,10 +270,10 @@ func TestNotificationGroupTimeIntervalsDSTOverlapRestartAndRecovery(t *testing.T
 			require.Len(t, first.Alerts, 1)
 			secondFold := at.Add(time.Hour)
 			processGroup(t, e, secondFold, false)
-			require.NoError(t, s.DB.Close())
+			require.NoError(t, s.Close())
 			s, err = store.Open(path)
 			require.NoError(t, err)
-			defer s.DB.Close()
+			defer s.Close()
 			e.Store = s
 			processGroup(t, e, secondFold.Add(105*time.Second), false)
 			processGroup(t, e, secondFold.Add(225*time.Second), true)
@@ -348,10 +348,10 @@ func TestNotificationGroupHTTPRetryRestartPreservesSnapshotAndNewMembers(t *test
 	first := <-requests
 	evaluateGroup(t, e, at.Add(time.Second), map[string]float64{"a": 9, "b": 2})
 	processGroup(t, e, at.Add(3*time.Second), false)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e.Store = s
 	processGroup(t, e, at.Add(5*time.Second), true)
 	retry := <-requests
@@ -505,10 +505,10 @@ func TestNotificationGroupPendingSilenceRestartOverlapAndResolution(t *testing.T
 				require.NoError(t, err)
 			}
 			processGroup(t, e, at.Add(3*time.Second), false)
-			require.NoError(t, s.DB.Close())
+			require.NoError(t, s.Close())
 			s, err = store.Open(path)
 			require.NoError(t, err)
-			defer s.DB.Close()
+			defer s.Close()
 			e.Store = s
 			processGroup(t, e, at.Add(5*time.Second), false)
 			processGroup(t, e, at.Add(9*time.Second), false)

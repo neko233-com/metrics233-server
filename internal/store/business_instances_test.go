@@ -12,7 +12,7 @@ import (
 func TestBusinessInstancesAcceptedIdentityScopeAndBindingCAS(t *testing.T) {
 	s, err := Open(filepath.Join(t.TempDir(), "catalog.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	labels := map[string]string{"service": "game", "role": "logic", "serverId": "0", "instance": "fixture-0", "environment": "test", "ip": "203.0.113.90"}
 	samples := []model.Sample{{Name: "game_players_online", Labels: labels, Value: 3}}
@@ -65,7 +65,7 @@ func TestBusinessInstancesAcceptedIdentityScopeAndBindingCAS(t *testing.T) {
 func TestBusinessInstancesRejectInvalidBatchWithoutObservation(t *testing.T) {
 	s, err := Open(filepath.Join(t.TempDir(), "catalog.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	labels := map[string]string{"service": "game", "role": "logic", "serverId": "1", "instance": "fixture"}
 	require.Error(t, s.Ingest(ctx, []model.Sample{{Name: "valid", Labels: labels, Value: 1}, {Name: "bad name", Labels: labels, Value: 1}}))
@@ -84,7 +84,7 @@ func TestBusinessInstancesRejectInvalidBatchWithoutObservation(t *testing.T) {
 func TestBusinessInstancesCapacityRefreshAndAuxiliaryFailure(t *testing.T) {
 	s, err := Open(filepath.Join(t.TempDir(), "catalog.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	labels := map[string]string{"service": "fixture", "role": "logic", "serverId": "1", "instance": "capacity"}
 	sample := model.Sample{Name: "game_players_online", Labels: labels, Value: 1}

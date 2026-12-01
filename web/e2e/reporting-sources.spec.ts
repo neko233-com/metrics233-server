@@ -112,9 +112,11 @@ test("Chinese onboarding, numeric uptime and editable historical risk lines rend
   expect((await(await page.request.get(service.url+"/api/v1/alerts/rules",{headers})).json())).toEqual([]);
   await page.screenshot({path:info.outputPath("chinese-risk-uptime.png"),fullPage:true});
   await page.goto(service.url+"/d/system/System%20overview");
-  await expect(page.getByRole("heading",{name:"快速开始",exact:true})).toBeVisible();
-  await expect(page.getByText("接入采集器",{exact:true})).toBeVisible();
-  await expect(page.getByText("查看实时指标",{exact:true})).toBeVisible();
+  const gettingStarted = page.locator("details.home-getting-started");
+  await expect(gettingStarted.locator("summary")).toContainText("快速开始");
+  await gettingStarted.locator("summary").click();
+  await expect(gettingStarted.getByText("接入采集器",{exact:true})).toBeVisible();
+  await expect(gettingStarted.getByText("查看实时指标",{exact:true})).toBeVisible();
   await expect(page.locator(".chart-legend").filter({hasText:"监控服务 Go 堆内存"})).toBeVisible();
   await expect(page.locator(".chart-legend").filter({hasText:"监控服务协程数"})).toBeVisible();
   await expect(page.locator(".chart-legend").filter({hasText:"监控服务 HTTP 请求速率"})).toBeVisible();

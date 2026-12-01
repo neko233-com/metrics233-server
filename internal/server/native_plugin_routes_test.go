@@ -29,7 +29,7 @@ func nativePluginTestServer(t *testing.T) *Server {
 	database, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
 	app := New(database, "native-plugin-token", 30)
-	t.Cleanup(func() { app.Live.Close(); app.Plugins.Close(); database.DB.Close() })
+	t.Cleanup(func() { app.Live.Close(); app.Plugins.Close(); database.Close() })
 	return app
 }
 

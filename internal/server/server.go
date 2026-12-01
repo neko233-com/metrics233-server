@@ -154,8 +154,8 @@ func (s *Server) protect(next http.Handler) http.Handler {
 				fail(w, http.StatusUnauthorized, errors.New("one Bearer authorization field is required"))
 				return
 			}
-			if !exactMetricIngestRequest(r) {
-				fail(w, http.StatusForbidden, errors.New("ingest-only token may only report metrics"))
+			if !exactReportingIngestRequest(r) {
+				fail(w, http.StatusForbidden, errors.New("ingest-only token may only report telemetry"))
 				return
 			}
 		} else if s.Token != "" && !identity.HasPrincipal(r.Context()) {
@@ -227,6 +227,10 @@ func (s *Server) handlerWithRouteManifest() (http.Handler, []ProtectedRoute) {
 		writeJSON(w, 200, v)
 	})
 	api.HandleFunc("GET /api/v1/stats", s.stats)
+	api.HandleFunc("GET /api/v1/telemetry/stats", s.telemetryStats)
+	api.HandleFunc("GET /api/v1/telemetry/traces", s.telemetryTraces)
+	api.HandleFunc("GET /api/v1/telemetry/traces/{traceID}", s.telemetryTrace)
+	api.HandleFunc("GET /api/v1/telemetry/logs", s.telemetryLogs)
 	api.HandleFunc("GET /api/v1/query", s.query)
 	s.reportingRoutes(api)
 	s.businessRoutes(api)
@@ -361,6 +365,16 @@ func (s *Server) handlerWithRouteManifest() (http.Handler, []ProtectedRoute) {
 	})
 	mux.Handle("POST /v1/metrics", s.protect(s.reportingIngest("otlp", s.otlpMetrics)))
 	mux.Handle("POST /otlp/v1/metrics", s.protect(s.reportingIngest("otlp", s.otlpMetrics)))
+	mux.Handle("POST /v1/traces", s.protect(s.reportingIngest("otlp", s.otlpTraces)))
+	mux.Handle("POST /otlp/v1/traces", s.protect(s.reportingIngest("otlp", s.otlpTraces)))
+	mux.Handle("POST /v1/logs", s.protect(s.reportingIngest("otlp", s.otlpLogs)))
+	mux.Handle("POST /otlp/v1/logs", s.protect(s.reportingIngest("otlp", s.otlpLogs)))
+	// Keep unsupported methods on the protected OTLP routes so they receive a
+	// 405 response instead of falling through to the single-page application.
+	mux.Handle("/v1/traces", s.protect(http.HandlerFunc(s.otlpTraces)))
+	mux.Handle("/otlp/v1/traces", s.protect(http.HandlerFunc(s.otlpTraces)))
+	mux.Handle("/v1/logs", s.protect(http.HandlerFunc(s.otlpLogs)))
+	mux.Handle("/otlp/v1/logs", s.protect(http.HandlerFunc(s.otlpLogs)))
 	mux.Handle("/api/", s.protect(api))
 	mux.Handle("/apis/", s.protect(api))
 	endpoints.Handle("GET /metrics", s.protect(http.HandlerFunc(s.prometheus)))

@@ -16,7 +16,7 @@ func TestAlertGroupRollbackIncludesDeletesSchedulesHistoryAndAnnotations(t *test
 	ctx := context.Background()
 	s, err := store.Open(filepath.Join(t.TempDir(), "group.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	rules := []model.AlertRule{{UID: "a", Title: "A", Expr: "vector(1)"}, {UID: "b", Title: "B", Expr: "vector(1)"}}
 	views, err := s.ReplaceAlertRuleGroup(ctx, "general", "group", 30, rules, "api")
 	require.NoError(t, err)
@@ -72,7 +72,7 @@ func TestAlertGroupQuotaReplacementAndFailureAreAtomic(t *testing.T) {
 	ctx := context.Background()
 	s, err := store.Open(filepath.Join(t.TempDir(), "quota.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	_, err = s.ReplaceAlertRuleGroup(ctx, "general", "replace", 30, []model.AlertRule{{UID: "old", Title: "Old", Expr: "vector(1)"}}, "api")
 	require.NoError(t, err)
 	base := model.AlertRule{UID: "quota", Title: "Quota", Expr: "vector(1)", FolderUID: "general", Group: "others", Paused: true, Version: 1}

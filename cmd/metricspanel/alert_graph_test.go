@@ -20,7 +20,7 @@ func TestAgentImportsEvaluatesAndUpdatesPersistentGrafanaGraph(t *testing.T) {
 	require.NoError(t, err)
 	app := server.New(s, "", 30)
 	host := httptest.NewServer(app.Handler())
-	defer func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.DB.Close() }()
+	defer func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.Close() }()
 	file := filepath.Join(t.TempDir(), "graph.json")
 	body := `{"uid":"agent-graph","title":"Agent graph","condition":"C","data":[{"refId":"A","datasourceUid":"__expr__","model":{"type":"math","expression":"233"}},{"refId":"B","datasourceUid":"__expr__","model":{"type":"math","expression":"2"}},{"refId":"C","datasourceUid":"__expr__","model":{"type":"math","expression":"$A*$B>400"}}]}`
 	require.NoError(t, os.WriteFile(file, []byte(body), 0600))

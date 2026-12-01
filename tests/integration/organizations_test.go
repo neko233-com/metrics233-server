@@ -58,7 +58,7 @@ func (e environment) verifyOrganizationIsolation(evidence *organizationIsolation
 		primary.Live.Close()
 		primary.Plugins.Close()
 		primary.CloseSQLSources()
-		require.NoError(e.t, primary.Store.DB.Close())
+		require.NoError(e.t, primary.Store.Close())
 		require.NoError(e.t, catalog.Close())
 		ch.Client.CloseIdleConnections()
 	}()

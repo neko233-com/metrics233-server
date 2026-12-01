@@ -13,6 +13,10 @@ func protectedPath(requestPath string) bool {
 	return requestPath == "/metrics" ||
 		requestPath == "/v1/metrics" ||
 		requestPath == "/otlp/v1/metrics" ||
+		requestPath == "/v1/traces" ||
+		requestPath == "/otlp/v1/traces" ||
+		requestPath == "/v1/logs" ||
+		requestPath == "/otlp/v1/logs" ||
 		strings.HasPrefix(requestPath, "/api/") ||
 		strings.HasPrefix(requestPath, "/apis/") ||
 		strings.HasPrefix(requestPath, "/prometheus/") ||
@@ -79,6 +83,10 @@ var editorPrefixes = []string{
 	"/prometheus/api/v1/write",
 	"/v1/metrics",
 	"/otlp/v1/metrics",
+	"/v1/traces",
+	"/otlp/v1/traces",
+	"/v1/logs",
+	"/otlp/v1/logs",
 	"/api/v1/patterns",
 	"/api/v1/import/",
 	"/api/live/publish",

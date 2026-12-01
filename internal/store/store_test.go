@@ -17,7 +17,7 @@ func open(t *testing.T) *store.Store {
 	t.Helper()
 	s, err := store.Open(filepath.Join(t.TempDir(), "metrics.db"))
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, s.DB.Close()) })
+	t.Cleanup(func() { require.NoError(t, s.Close()) })
 	return s
 }
 func TestDurableAtomicIngestAndRetention(t *testing.T) {
@@ -29,10 +29,10 @@ func TestDurableAtomicIngestAndRetention(t *testing.T) {
 	require.NoError(t, s.Ingest(ctx, []model.Sample{{Name: "orders", Labels: map[string]string{"b": "2", "a": "1"}, Timestamp: now, Value: 10}}))
 	require.NoError(t, s.Ingest(ctx, []model.Sample{{Name: "orders", Labels: map[string]string{"a": "1", "b": "2"}, Timestamp: now, Value: 23}}))
 	require.Error(t, s.Ingest(ctx, []model.Sample{{Name: "would_be_partial", Value: 1}, {Name: "bad-name", Value: 1}}))
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	metrics, err := s.Metrics(ctx)
 	require.NoError(t, err)
 	require.Equal(t, []store.Metric{{Name: "orders", SeriesCount: 1}}, metrics)
@@ -124,10 +124,10 @@ func TestResourcesPersistAcrossRestart(t *testing.T) {
 	d := model.Dashboard{ID: "business", Name: "Business", Panels: []model.Panel{{ID: "orders", Title: "Orders", Expr: "sum(orders)", Aggregation: "last", Config: []byte(`{"type":"table","gridPos":{"x":0,"y":0,"w":24,"h":8},"transformations":[{"id":"organize","options":{}}]}`)}}, Variables: []model.Variable{{Name: "job", Type: "query", Query: "label_values(job)", Current: "mysql", Config: []byte(`{"allValue":"mysql.*","sort":1}`)}}, Grafana: []byte(`{"title":"Original"}`)}
 	_, err = s.SaveDashboard(ctx, d)
 	require.NoError(t, err)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	targets, err := s.Targets(ctx)
 	require.NoError(t, err)
 	require.Len(t, targets, 1)
@@ -151,11 +151,11 @@ func TestSystemDashboardIsSeededOnceAcrossRestarts(t *testing.T) {
 	first, err := s.Dashboard(ctx, "system")
 	require.NoError(t, err)
 	require.NotEmpty(t, first.Panels)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	second, err := s.Dashboard(ctx, "system")
 	require.NoError(t, err)
 	assert.Equal(t, first.UpdatedAt, second.UpdatedAt)
@@ -170,7 +170,7 @@ func BenchmarkSQLiteBatchIngest(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	defer s.DB.Close()
+	defer s.Close()
 	samples := make([]model.Sample, 1000)
 	for i := range samples {
 		samples[i] = model.Sample{Name: "benchmark_requests", Labels: map[string]string{"service": "bench"}, Value: float64(i), Timestamp: int64(i + 1)}

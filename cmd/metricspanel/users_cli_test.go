@@ -32,7 +32,7 @@ func TestUsersCLIUsesBasicAuthAndNeverEchoesPasswords(t *testing.T) {
 	require.NoError(t, err)
 	db, err := store.Open(filepath.Join(root, "control.db"))
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, db.DB.Close()) })
+	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	host := httptest.NewServer(auth.Wrap(server.New(db, "", 30).Handler()))
 	t.Cleanup(host.Close)
 

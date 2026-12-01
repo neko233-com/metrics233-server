@@ -16,7 +16,7 @@ func embeddedFixture(t *testing.T) (*Store, *Embedded, string) {
 	root := t.TempDir()
 	control, err := Open(filepath.Join(root, "control.db"))
 	require.NoError(t, err)
-	t.Cleanup(func() { control.DB.Close() })
+	t.Cleanup(func() { control.Close() })
 	path := filepath.Join(root, "metrics")
 	engine, err := OpenEmbedded(t.Context(), control, path, 15)
 	require.NoError(t, err)

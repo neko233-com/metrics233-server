@@ -118,7 +118,7 @@ func TestReportingSourcesTrustAndAdminAPI(t *testing.T) {
 	// Reopening the physical catalog retains both decisions and observations.
 	reopened, err := store.Open(db.Path)
 	require.NoError(t, err)
-	defer reopened.DB.Close()
+	defer reopened.Close()
 	allowed, err := reopened.ReportingSourceAllowed(context.Background(), "198.51.100.19")
 	require.NoError(t, err)
 	require.False(t, allowed)

@@ -179,7 +179,7 @@ func TestReportingReviewPhysicalOrganizationPoliciesAndPrincipalBoundary(t *test
 	primary, handler := setup(t, ingestAdminFixtureToken)
 	secondary, err := store.OpenForOrganization(filepath.Join(t.TempDir(), "org2", "control.db"), 2)
 	require.NoError(t, err)
-	defer secondary.DB.Close()
+	defer secondary.Close()
 	view, err := primary.ReportingSources(t.Context())
 	require.NoError(t, err)
 	require.NoError(t, primary.UpdateReportingPolicy(t.Context(), store.ReportingPolicyUpdate{Version: view.Version, Address: "192.0.2.17", Action: "block"}))

@@ -55,13 +55,13 @@ func newCooldownFixture(t *testing.T, grouped bool) *cooldownFixture {
 	rule.NotificationCooldownSeconds = 3600
 	_, err = db.SaveAlertRule(t.Context(), rule.AlertRule)
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, f.e.Store.DB.Close()) })
+	t.Cleanup(func() { require.NoError(t, f.e.Store.Close()) })
 	return f
 }
 
 func (f *cooldownFixture) restart(t *testing.T) {
 	t.Helper()
-	require.NoError(t, f.e.Store.DB.Close())
+	require.NoError(t, f.e.Store.Close())
 	db, err := store.Open(f.path)
 	require.NoError(t, err)
 	f.e = &Engine{Store: db, active: map[string]bool{}, slots: make(chan struct{}, 4)}

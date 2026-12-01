@@ -44,7 +44,7 @@ func TestIngestOnlyTokenConfigurationFailsClosed(t *testing.T) {
 	require.NoError(t, server.ValidateIngestTokenConfig("local", "", ""))
 }
 
-func TestIngestOnlyTokenRealHTTPAllFiveProtocolsAndNoManagementAccess(t *testing.T) {
+func TestIngestOnlyTokenRealHTTPAllNineIngestPathsAndNoManagementAccess(t *testing.T) {
 	db, _ := setup(t, ingestAdminFixtureToken)
 	application := server.New(db, ingestAdminFixtureToken, 30)
 	require.NoError(t, application.ConfigureIngestToken("token", ingestOnlyFixtureToken))
@@ -58,6 +58,10 @@ func TestIngestOnlyTokenRealHTTPAllFiveProtocolsAndNoManagementAccess(t *testing
 	require.NoError(t, err)
 	otlp, err := protojson.Marshal(otlpFixture())
 	require.NoError(t, err)
+	traces, err := protojson.Marshal(traceFixture(uint64(time.Now().UnixNano())))
+	require.NoError(t, err)
+	logs, err := protojson.Marshal(logFixture(uint64(time.Now().UnixNano())))
+	require.NoError(t, err)
 	for _, route := range []struct {
 		path, kind, encoding string
 		body                 []byte
@@ -68,6 +72,10 @@ func TestIngestOnlyTokenRealHTTPAllFiveProtocolsAndNoManagementAccess(t *testing
 		{"/prometheus/api/v1/write", "application/x-protobuf", "snappy", snappy.Encode(nil, remote), 204},
 		{"/v1/metrics", "application/json", "", otlp, 200},
 		{"/otlp/v1/metrics", "application/json", "", otlp, 200},
+		{"/v1/traces", "application/json", "", traces, 200},
+		{"/otlp/v1/traces", "application/json", "", traces, 200},
+		{"/v1/logs", "application/json", "", logs, 200},
+		{"/otlp/v1/logs", "application/json", "", logs, 200},
 	} {
 		request, err := http.NewRequest("POST", endpoint.URL+route.path, bytes.NewReader(route.body))
 		require.NoError(t, err)
@@ -83,7 +91,7 @@ func TestIngestOnlyTokenRealHTTPAllFiveProtocolsAndNoManagementAccess(t *testing
 	view, err := db.ReportingSources(t.Context())
 	require.NoError(t, err)
 	require.Len(t, view.Sources, 1)
-	require.EqualValues(t, 5, view.Sources[0].AcceptedBatches)
+	require.EqualValues(t, 9, view.Sources[0].AcceptedBatches)
 	for _, route := range []struct{ method, path string }{
 		{"GET", "/api/v1/query"}, {"GET", "/api/v1/stats"}, {"GET", "/api/v1/reporting-sources"},
 		{"PUT", "/api/v1/reporting-sources/policy"}, {"POST", "/api/v1/alerting/contact-points"},
@@ -119,7 +127,7 @@ func TestIngestOnlyTokenRealHTTPAllFiveProtocolsAndNoManagementAccess(t *testing
 	view, err = db.ReportingSources(context.Background())
 	require.NoError(t, err)
 	require.Equal(t, "block", view.Sources[0].Disposition)
-	require.EqualValues(t, 5, view.Sources[0].AcceptedBatches)
+	require.EqualValues(t, 9, view.Sources[0].AcceptedBatches)
 }
 
 func TestIngestOnlyTokenRejectsAlternateAndDuplicateCredentials(t *testing.T) {

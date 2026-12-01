@@ -67,7 +67,7 @@ func TestPullProtocolIdentityLabelsHaveConsistentPrecedence(t *testing.T) {
 func TestScrapeHTTPAuthenticationRedirectCancellationAndNoPartialMetrics(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer db.DB.Close()
+	defer db.Close()
 	token := rand.Text()
 	var redirected atomic.Int32
 	cancelled := make(chan struct{})

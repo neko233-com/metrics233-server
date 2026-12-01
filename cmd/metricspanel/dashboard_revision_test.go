@@ -22,7 +22,7 @@ func TestAgentDashboardRevisionRejectsStaleSaves(t *testing.T) {
 	require.NoError(t, err)
 	app := server.New(s, "", 30)
 	host := httptest.NewServer(app.Handler())
-	t.Cleanup(func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.DB.Close() })
+	t.Cleanup(func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.Close() })
 	d, err := s.SaveDashboard(context.Background(), model.Dashboard{ID: "agent", Name: "Before", Panels: []model.Panel{}})
 	require.NoError(t, err)
 	d.Name = "After"

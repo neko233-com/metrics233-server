@@ -176,7 +176,7 @@ func TestNativeGrafanaVerifiedPluginIncludesImportAndPluginProtection(t *testing
 	db, err := store.Open(filepath.Join(t.TempDir(), "plugins.db"))
 	require.NoError(t, err)
 	app := server.New(db, "", 30)
-	t.Cleanup(func() { app.Plugins.Close(); app.Live.Close(); db.DB.Close() })
+	t.Cleanup(func() { app.Plugins.Close(); app.Live.Close(); db.Close() })
 	app.Plugins.AllowUnsigned["native-dashboards-panel"] = true
 	_, err = app.Plugins.Install(context.Background(), nativeDashboardPluginArchive(t, "1.0.0", true), "")
 	require.NoError(t, err)

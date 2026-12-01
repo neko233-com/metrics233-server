@@ -21,7 +21,7 @@ func TestAnnotationCLIJSONRetryPatchAndDelete(t *testing.T) {
 	t.Setenv("METRICSPANEL_TOKEN", "")
 	s, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	srv := server.New(s, "", 30)
 	defer srv.Plugins.Close()
 	defer srv.Live.Close()

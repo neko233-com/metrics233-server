@@ -17,7 +17,7 @@ import (
 func TestBusinessHostAssociationIsAdminOnlyWhileResourceProjectionIsReadable(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer db.DB.Close()
+	defer db.Close()
 	instance := model.BusinessIdentity{Service: "fixture", Role: "logic", ServerID: "1", Instance: "fixture"}
 	require.NoError(t, db.Ingest(context.Background(), []model.Sample{{Name: "game_players_online", Value: 1, Labels: instance.Labels()}}))
 	s := New(db, "synthetic-admin-token", 15)

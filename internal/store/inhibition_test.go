@@ -19,7 +19,7 @@ func inhibitionTestStore(t *testing.T) *Store {
 	t.Helper()
 	s, err := Open(filepath.Join(t.TempDir(), "inhibition.db"))
 	require.NoError(t, err)
-	t.Cleanup(func() { s.DB.Close() })
+	t.Cleanup(func() { s.Close() })
 	return s
 }
 func inhibitionTestRuntime(t *testing.T, s *Store, instances []model.AlertInstance, at int64) {

@@ -95,7 +95,7 @@ func TestRealSDKChunkedHTTPFlushAppendErrorsCancellationAndAuth(t *testing.T) {
 	require.NoError(t, err)
 	h := app.Handler()
 	server := httptest.NewServer(h)
-	t.Cleanup(func() { server.Close(); app.Plugins.Close(); app.Live.Close(); s.DB.Close() })
+	t.Cleanup(func() { server.Close(); app.Plugins.Close(); app.Live.Close(); s.Close() })
 	path := "/apis/metricspanel-sdk-datasource.datasource.grafana.app/v0alpha1/namespaces/default/connections/sdk-chunks/query"
 	queryBody := func(queries string) string {
 		return fmt.Sprintf(`{"from":%q,"to":%q,"queries":%s}`, fmt.Sprint(time.Now().Add(-time.Minute).UnixMilli()), fmt.Sprint(time.Now().UnixMilli()), queries)
@@ -243,7 +243,7 @@ func TestModernNativePrometheusChunkedAndJSONQueries(t *testing.T) {
 	s, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
 	app := New(s, "", 30)
-	t.Cleanup(func() { app.Plugins.Close(); app.Live.Close(); s.DB.Close() })
+	t.Cleanup(func() { app.Plugins.Close(); app.Live.Close(); s.Close() })
 	now := time.Now().UnixMilli()
 	require.NoError(t, s.Ingest(context.Background(), []model.Sample{{Name: "chunked_native", Value: 233, Timestamp: now}}))
 	path := "/apis/prometheus.datasource.grafana.app/v0alpha1/namespaces/default/connections/metricspanel/query"

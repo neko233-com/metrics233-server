@@ -16,7 +16,7 @@ func TestFolderDeletionGatesActiveRecordingRules(t *testing.T) {
 	ctx := context.Background()
 	s, err := store.Open(filepath.Join(t.TempDir(), "folder.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e := New(s, promcompat.New(s))
 	_, err = s.CreateFolder(ctx, model.Folder{UID: "team", Title: "Team"})
 	require.NoError(t, err)

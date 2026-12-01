@@ -17,7 +17,7 @@ func TestDashboardRevisionSerializesConcurrentEditsAndSurvivesRestart(t *testing
 	path := filepath.Join(t.TempDir(), "control.db")
 	s, err := store.Open(path)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = s.DB.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 	ctx := context.Background()
 	baseline, err := s.Dashboards(ctx)
 	require.NoError(t, err)
@@ -45,7 +45,7 @@ func TestDashboardRevisionSerializesConcurrentEditsAndSurvivesRestart(t *testing
 		}
 	}
 	require.Equal(t, 1, won)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
 	list, err := s.Dashboards(ctx)

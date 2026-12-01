@@ -13,7 +13,7 @@ import (
 func TestSQLitePatternScanStopsAtTheConfiguredLimit(t *testing.T) {
 	s, err := Open(filepath.Join(t.TempDir(), "patterns.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	for i := 0; i < 3; i++ {
 		p := model.Pattern{Metric: "orders", Start: 1000, End: 2000, Normalization: "shape", Aggregation: "last", Coverage: 1, Values: make([]float32, model.PatternDimensions)}

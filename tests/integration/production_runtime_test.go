@@ -525,14 +525,14 @@ func verifyRecoveredSecret(t *testing.T, path, expected string) {
 	t.Helper()
 	database, err := store.Open(path)
 	require.NoError(t, err)
-	defer database.DB.Close()
+	defer database.Close()
 	targets, err := database.Targets(context.Background())
 	require.NoError(t, err)
 	require.Len(t, targets, 1)
 	secrets, err := database.TargetSecrets(context.Background(), targets[0].ID)
 	require.NoError(t, err)
 	require.True(t, secrets["bearer_token"] == expected, "recovered collector credential could not be decrypted")
-	require.NoError(t, database.DB.Close())
+	require.NoError(t, database.Close())
 	// A recovery missing the key must fail closed, not regenerate a new key and
 	// silently lose access to encrypted configuration. This is only a temp copy.
 	require.NoError(t, os.Remove(filepath.Join(filepath.Dir(path), "secrets.key")))

@@ -26,7 +26,7 @@ func TestRecoveryProvisioningRealMetricsRestartTimersHistoryAndNoopGroups(t *tes
 	s, err := store.Open(path)
 	require.NoError(t, err)
 	app := server.New(s, "", 30)
-	t.Cleanup(func() { app.Plugins.Close(); app.Live.Close(); s.DB.Close() })
+	t.Cleanup(func() { app.Plugins.Close(); app.Live.Close(); s.Close() })
 	cachedFP := strconv.FormatUint(uint64(data.Labels{"host": "mysql", "zone": "query"}.Fingerprint()), 10)
 	body := strings.Replace(recoveryRule, `"loadedFingerprints":["0"]`, `"loadedFingerprints":["`+cachedFP+`"]`, 1)
 	w := call(app.Handler(), "POST", "/api/v1/provisioning/alert-rules", body, "", "")
@@ -78,7 +78,7 @@ func TestRecoveryProvisioningRealMetricsRestartTimersHistoryAndNoopGroups(t *tes
 		if round.seconds == 0 {
 			app.Plugins.Close()
 			app.Live.Close()
-			require.NoError(t, s.DB.Close())
+			require.NoError(t, s.Close())
 			s, err = store.Open(path)
 			require.NoError(t, err)
 			app = server.New(s, "", 30)

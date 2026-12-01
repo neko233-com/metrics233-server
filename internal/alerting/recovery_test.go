@@ -29,7 +29,7 @@ func TestRecoveryReadsOnlyRealPendingAndFiringDimensions(t *testing.T) {
 			ctx := context.Background()
 			s, err := store.Open(filepath.Join(t.TempDir(), "state.db"))
 			require.NoError(t, err)
-			defer s.DB.Close()
+			defer s.Close()
 			r, err := CompileGrafana(grafRule(t, `{"uid":"recover","title":"Recover","condition":"C","data":[{"refId":"A","datasourceUid":"source","model":{"custom":true}},{"refId":"C","datasourceUid":"__expr__","model":{"type":"threshold","expression":"A","conditions":[{"evaluator":{"type":"gt","params":[100]},"unloadEvaluator":{"type":"lt","params":[80]}}]}}]}`), 15)
 			require.NoError(t, err)
 			e := New(s, promcompat.New(s))

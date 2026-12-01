@@ -8,11 +8,12 @@ require a Grafana server, Grafana UI, plugin ecosystem or external vector databa
 
 The target workflows are:
 
-1. **Collection** — Prometheus/OpenMetrics scraping, OTLP/HTTP metrics, and native MySQL, Redis, PostgreSQL and common
-   service/database collectors.
-2. **Storage** — durable time-series samples plus local 64-dimensional metric-window vectors with similarity search.
-3. **Product surface** — dashboards, Explore, alerts, collectors, vector search and user administration in one
-   first-party UI and agent CLI.
+1. **Collection** — Prometheus/OpenMetrics scraping, OTLP/HTTP metrics/traces/logs, and native MySQL, Redis,
+   PostgreSQL and common service/database collectors.
+2. **Storage** — durable time-series samples, bounded local trace/log retention and local 64-dimensional
+   metric-window vectors with similarity search.
+3. **Product surface** — dashboards, metrics/traces/logs Explore, alerts, collectors, vector search and user
+   administration in one first-party UI and agent CLI.
 
 Grafana import/export remains an optional migration adapter. Full Grafana parity, Grafana's plugin ecosystem and
 Grafana's UI architecture are not product goals.
@@ -21,12 +22,12 @@ Grafana's UI architecture are not product goals.
 
 ### Core goals
 
-- Collect Prometheus text and OpenMetrics metrics, scrape compatible exporters, accept OTLP/HTTP metrics and business
-  metric writes.
+- Collect Prometheus text and OpenMetrics metrics, scrape compatible exporters, accept OTLP/HTTP metrics/traces/logs
+  and business metric writes.
 - Connect directly to MySQL/MariaDB, Redis, PostgreSQL and the supported service/database metrics APIs without
   installing a separate exporter.
-- Store and retain time-series data plus local metric-window vectors on a single service, with simple local operation
-  and a higher-volume ClickHouse option.
+- Store and retain time-series data, OTLP traces/logs and local metric-window vectors on a single service, with simple
+  local operation and a higher-volume ClickHouse option for metrics.
 - Query metrics and build useful dashboards, Explore views, alerts and vector searches through one first-party
   interface and agent CLI.
 - Make the normal path easy to run and operate on one machine; keep local development fast and reproducible.
@@ -92,8 +93,9 @@ import/plugin compatibility layer under `web/src/grafana`.
 The login/setup pages, common dialog, user management, dashboards list, Getting Started, Table and TimeSeries use
 first-party implementations. The first-party uPlot TimeSeries renderer covers lines, comparison, legend, tooltip,
 zoom, log axes, percent stacking and multiple axes; `?renderer=compat` or localStorage restores the compatibility
-bridge when needed. Stat, Gauge, BarGauge, Logs, Traces (including Tempo lookup), Heatmap, Histogram and Vector also
-use first-party renderers. The retained root SDK theme and time/query contracts still depend on `@grafana/data`.
+bridge when needed. Stat, Gauge, BarGauge, Logs, Traces, Heatmap, Histogram and Vector also use first-party
+renderers. Native OTLP Explore stores/queries traces and logs in the same Metrics233 service; Tempo/Loki adapters
+remain optional. The retained root SDK theme and time/query contracts still depend on `@grafana/data`.
 Feature pages are lazy loaded; `@grafana/ui` remains in optional compatibility chunks. Further dependency removal
 requires separate size and interoperability measurements, rather than a claim of a dependency-free bundle.
 

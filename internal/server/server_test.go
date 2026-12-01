@@ -90,7 +90,7 @@ func setup(t *testing.T, token string) (*store.Store, http.Handler) {
 	t.Helper()
 	s, err := store.Open(filepath.Join(t.TempDir(), "data.db"))
 	require.NoError(t, err)
-	t.Cleanup(func() { s.DB.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 	return s, server.New(s, token, 30).Handler()
 }
 func call(handler http.Handler, method, path, body, token, origin string) *httptest.ResponseRecorder {

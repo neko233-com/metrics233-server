@@ -28,7 +28,7 @@ func TestSharedRootCreatedAfterManagerResolvesAliasesAndRejectsEscapes(t *testin
 	}
 	s, err := store.Open(filepath.Join(dir, "control.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	primary := New(s, filepath.Join(physical, "plugins"), []string{"test-panel"})
 	secondary := New(s, filepath.Join(alias, "plugins"), []string{"test-panel"})
 	// The secondary starts before the shared root exists, so its initial path
@@ -78,10 +78,10 @@ func TestOfficialSignedClockPackageInstallIdempotencyRestartAndTampering(t *test
 	assets, err := m.Asset(ctx, installed.ID, "module.js")
 	require.NoError(t, err)
 	assert.Contains(t, string(assets), "define(")
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(filepath.Join(dir, "control.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	m = New(s, "", nil)
 	_, err = m.Asset(ctx, installed.ID, "module.js")
 	require.NoError(t, err)
@@ -128,7 +128,7 @@ func TestAppPackageUpgradePreservesConfigurationAndDisabledPreferences(t *testin
 	ctx := context.Background()
 	s, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	m := New(s, "", []string{"upgrade-app"})
 	defer m.Close()
 	archive := func(version string) []byte {

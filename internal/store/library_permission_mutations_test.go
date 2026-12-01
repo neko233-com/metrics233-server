@@ -79,10 +79,10 @@ func TestLibraryPermissionMutationPreservesRawConnectedDashboardsAndRestart(t *t
 	require.NoError(t, s.DB.QueryRow(`SELECT count(*) FROM resource_acl_resources`).Scan(&aclCount))
 	require.Equal(t, initialACLCount, aclCount, "library mutations do not seed invented independent ACLs")
 	path := s.Path
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	reopened, err := store.OpenForOrganization(path, 2)
 	require.NoError(t, err)
-	defer reopened.DB.Close()
+	defer reopened.Close()
 	restored, err := reopened.LibraryElement(ctx, e.UID)
 	require.NoError(t, err)
 	require.Equal(t, e, restored)

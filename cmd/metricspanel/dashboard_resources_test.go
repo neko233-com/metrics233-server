@@ -19,7 +19,7 @@ func TestResourceCLIAndRoundTrips(t *testing.T) {
 	t.Setenv("METRICSPANEL_TOKEN", "resources")
 	s, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	srv := server.New(s, "resources", 30)
 	defer srv.Plugins.Close()
 	h := httptest.NewServer(srv.Handler())

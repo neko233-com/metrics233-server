@@ -48,7 +48,7 @@ func TestAlertGraphRealSDKHeadersPersistenceAndNativeEdits(t *testing.T) {
 	const token = "alert-graph-test-233233"
 	app := server.New(s, token, 30)
 	app.Plugins.AllowUnsigned["metricspanel-sdk-datasource"] = true
-	t.Cleanup(func() { app.Plugins.Close(); app.Live.Close(); s.DB.Close() })
+	t.Cleanup(func() { app.Plugins.Close(); app.Live.Close(); s.Close() })
 	_, err = app.Plugins.Install(ctx, zip, "")
 	require.NoError(t, err)
 	_, err = s.SaveDataSource(ctx, model.DataSourceInput{DataSource: model.DataSource{UID: "alert-sdk", Name: "Alert SDK", Type: "metricspanel-sdk-datasource"}, SecureJSONData: map[string]string{"apiKey": "test-secret-233"}})
@@ -114,7 +114,7 @@ func TestAlertGraphRealSDKHeadersPersistenceAndNativeEdits(t *testing.T) {
 	activeAt := first.Runtime.Instances[0].ActiveAt
 	app.Plugins.Close()
 	app.Live.Close()
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(database)
 	require.NoError(t, err)
 	app = server.New(s, token, 30)

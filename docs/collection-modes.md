@@ -28,7 +28,7 @@ metricspanel targets add --file examples/collectors/redis.json
 ## Push
 
 In token mode, give reporting agents the dedicated `METRICSPANEL_INGEST_TOKEN`, configured separately from the
-private management `METRICSPANEL_TOKEN`. The dedicated credential can write only the five ingest endpoints and
+private management `METRICSPANEL_TOKEN`. The dedicated credential can write only the nine ingest endpoints and
 cannot query metrics or undo source-IP restrictions. Use one `Authorization: Bearer` header. See [reporting access](reporting-access.md)
 for startup constraints, trusted proxies, source policies and failure semantics; local mode does not accept this setting.
 
@@ -106,6 +106,17 @@ The conversion follows the [OTLP partial-success contract](https://opentelemetry
 and [metrics protobuf schema](https://github.com/open-telemetry/opentelemetry-proto/blob/main/opentelemetry/proto/metrics/v1/metrics.proto)
 within these explicit supported-type and finite-store boundaries.
 
+### OTLP traces and logs
+
+The same receiver accepts traces at `POST /v1/traces` (alias `/otlp/v1/traces`) and logs at `POST /v1/logs`
+(alias `/otlp/v1/logs`). Both accept protobuf or JSON, gzip, identity and unencoded bodies with the same 16 MiB
+transport bound and ingest-only authentication/source-IP policy as metrics. Each request is limited to 10,000 spans
+or log records. Invalid records are reported through the signal's OTLP `partial_success` response; accepted records
+are committed as one SQLite transaction. Trace and log payloads are stored in adjacent `telemetry.db`, separate
+from metric samples and the control catalog, then searched in the native Explore view. Trace detail is bounded to
+1,000 spans per result. Both signals follow configured metric retention (15 days by default). No Tempo or Loki
+process is required for data sent to this receiver.
+
 ### Native JSON
 
 `POST /api/v1/ingest`:
@@ -121,7 +132,7 @@ Timestamps are Unix milliseconds; `0` uses server time. This is the simplest pat
 For application metrics, see the [business monitoring workflow](business-monitoring.md): discover received metrics,
 choose Gauge/Counter semantics, scope labels and create a first-party dashboard without importing a template.
 
-Remote write, OTLP and native JSON are Editor operations. Viewer credentials receive `403`; Admin is also allowed.
+Remote write, all OTLP signals and native JSON are Editor operations. Viewer credentials receive `403`; Admin is also allowed.
 All three routes require the same authentication as the rest of the API, including the workspace token on non-loopback
 listeners and local-account sessions/Basic auth in `--auth=local` mode.
 

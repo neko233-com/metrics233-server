@@ -15,7 +15,7 @@ import (
 func TestBusinessDirectoryAcceptsCenterRole(t *testing.T) {
 	s, err := Open(filepath.Join(t.TempDir(), "catalog.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	samples := []model.Sample{
 		{Name: "fixture", Value: 0, Labels: map[string]string{"service": "sfgo-center", "role": "center", "serverId": "center", "instance": "center-wechat-test", "environment": "test", "channel": "wechat", "implementation": "go"}},

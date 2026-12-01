@@ -36,7 +36,7 @@ func variableTestHandler(t *testing.T) (*store.Store, http.Handler) {
 		app.CloseSQLSources()
 		app.Plugins.Close()
 		app.Live.Close()
-		_ = db.DB.Close()
+		_ = db.Close()
 	})
 	return db, app.Handler()
 }

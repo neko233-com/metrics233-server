@@ -20,7 +20,7 @@ func TestAgentRuleGroupSaveGetIntervalUpdateRoundTripAndDelete(t *testing.T) {
 	require.NoError(t, err)
 	app := server.New(s, "", 30)
 	host := httptest.NewServer(app.Handler())
-	defer func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.DB.Close() }()
+	defer func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.Close() }()
 	file := filepath.Join(t.TempDir(), "group.json")
 	body := `{"interval":30,"rules":[{"uid":"agent-group","title":"Agent group","condition":"C","data":[{"refId":"C","datasourceUid":"__expr__","model":{"type":"math","expression":"233"}}]}]}`
 	require.NoError(t, os.WriteFile(file, []byte(body), 0600))

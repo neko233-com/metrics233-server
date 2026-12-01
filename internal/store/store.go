@@ -19,6 +19,7 @@ type Store struct {
 	DB             *sql.DB
 	Path           string
 	Backend        MetricBackend
+	Telemetry      *TelemetryStore
 	secretKey      []byte
 	organizationID int64
 	pluginRegistry *Store
@@ -64,8 +65,11 @@ func (s *Store) Kind() string {
 // Close drains a local metric engine before closing its independent control DB.
 func (s *Store) Close() error {
 	var err error
+	if s.Telemetry != nil {
+		err = errors.Join(err, s.Telemetry.Close())
+	}
 	if backend, ok := s.Backend.(interface{ Close() error }); ok {
-		err = backend.Close()
+		err = errors.Join(err, backend.Close())
 	}
 	if s.DB != nil {
 		err = errors.Join(err, s.DB.Close())
@@ -75,6 +79,11 @@ func (s *Store) Close() error {
 func (s *Store) Health(ctx context.Context) error {
 	if err := s.DB.PingContext(ctx); err != nil {
 		return err
+	}
+	if s.Telemetry != nil {
+		if err := s.Telemetry.DB.PingContext(ctx); err != nil {
+			return err
+		}
 	}
 	if s.Backend != nil {
 		return s.Backend.Ping(ctx)
@@ -277,6 +286,12 @@ CREATE TABLE IF NOT EXISTS app_settings(id TEXT PRIMARY KEY,payload TEXT NOT NUL
 		db.Close()
 		return nil, err
 	}
+	telemetry, err := openTelemetryStore(filepath.Join(filepath.Dir(path), "telemetry.db"))
+	if err != nil {
+		_ = s.Close()
+		return nil, fmt.Errorf("open telemetry store: %w", err)
+	}
+	s.Telemetry = telemetry
 	return s, nil
 }
 

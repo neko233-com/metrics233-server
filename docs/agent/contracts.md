@@ -10,7 +10,7 @@ distributed multi-tenant platform. Grafana import/export is optional migration s
 - `--auth=token` (default): single workspace Bearer token; non-loopback listeners require at least 16 characters.
 - `METRICSPANEL_INGEST_TOKEN` optionally separates reporting from management in token or local mode: environment-only,
   32–8192 printable non-whitespace ASCII characters. Token mode requires a distinct 16+ character management token.
-  It permits only POST to the five ingest paths, never query/management/source-policy/Live/session operations;
+  It permits only POST to the nine ingest paths, never query/management/source-policy/Live/session operations;
   source IP policy still applies. Local mode assigns only a scoped Editor system principal, rejects custom-authorizer
   bypass, and never authenticates reads or account operations. See [reporting access](../reporting-access.md).
 - `--auth=local`: users, passwords and browser sessions; first run prints a one-time setup token. Production uses
@@ -38,6 +38,9 @@ distributed multi-tenant platform. Grafana import/export is optional migration s
 - Pull: Prometheus/OpenMetrics scrape with 10,000 samples / 4 MiB per scrape, eight concurrent scrapes.
 - Push: OTLP/HTTP `POST /v1/metrics` (alias `/otlp/v1/metrics`), protobuf or JSON, gzip, 16 MiB / 10,000 samples.
   Resource attributes become labels; histograms expand to `_bucket`/`_count`/`_sum`.
+- Push: OTLP/HTTP `POST /v1/traces` and `/v1/logs` (each has an `/otlp/v1/...` alias), protobuf or JSON, gzip,
+  bounded to 16 MiB and 10,000 spans/log records per request. Traces and logs use the adjacent SQLite telemetry
+  store, share metric retention, and are queried from the first-party Explore page; no Tempo/Loki process is required.
 - Push: Prometheus remote write `POST /api/v1/write` (alias `/prometheus/api/v1/write`), snappy `prompb.WriteRequest`,
   32 MiB compressed / 64 MiB decoded / 100,000 samples; `__name__` selects the metric name.
 - Push: native JSON `POST /api/v1/ingest` for scripts and the agent CLI.
@@ -54,7 +57,7 @@ distributed multi-tenant platform. Grafana import/export is optional migration s
   Managed host-only targets send local OS observations through the heartbeat without opening a scrape listener.
   See [managed hosts](../managed-hosts.md); private networks need a reachable LAN installation executor.
 - `/#reporting-sources` observes actual accepted push batches, independently of scrape targets and internal self-metrics.
-  All five ingest paths use canonical client-IP policy before parsing or writing; labels never authorize a source.
+  All nine ingest paths use canonical client-IP policy before parsing or writing; labels never authorize a source.
   Admin-only versioned policy supports block/allow/reset and explicit allowlist-only mode. Observations (1024 LRU)
   and policies (4096, never observation-evicted) persist in each organization's catalog. See [reporting sources](../reporting-sources.md).
 
@@ -80,7 +83,7 @@ distributed multi-tenant platform. Grafana import/export is optional migration s
   See [embedded storage](../embedded-storage.md) for quotas, disk accounting, durability and rollback boundaries.
 - ClickHouse is optional for high-volume metrics and HNSW vector search.
 - SQLite vector search is exact with a 50,000 candidate cap; ClickHouse uses approximate HNSW.
-- Metric retention defaults to 15 days. Embedded and SQLite Admins can save a versioned 1–3650 day setting under Collectors; startup/hourly cleanup uses that setting. Monitoring/account configuration remains. ClickHouse settings remain read-only; changing its TTL requires an explicit `ALTER TABLE`. See [data retention](../data-retention.md).
+- Metric retention defaults to 15 days. Embedded and SQLite Admins can save a versioned 1–3650 day setting under Collectors; startup/hourly cleanup uses that setting for metrics, traces and logs. Monitoring/account configuration remains. ClickHouse metric settings remain read-only; changing its TTL requires an explicit `ALTER TABLE`. See [data retention](../data-retention.md).
 - Native SQLite non-rate queries reduce bucket-last values in SQL (5M source observations); rate retains raw points
   (250k). PromQL never consumes display-decimated observations. See [query planning](../storage-query-planning.md).
 
@@ -102,10 +105,11 @@ distributed multi-tenant platform. Grafana import/export is optional migration s
   bridge for imported-resource edge cases and troubleshooting.
 - Stat, gauge and bar gauge are first-party registry entries sharing `StatRenderer`; text/Markdown remains a
   product-owned HTML path in the panel host.
-- Logs are first-party: virtualized rows, search and label key/value filters over Loki frames.
-- Traces are first-party for Tempo search and trace-ID lookup: hierarchy, timeline, error attributes, collapse,
-  pagination, empty/error/retry and `?traceId=` deep links. Tempo/Loki use the existing authenticated HTTP backend;
-  trace/log ingestion and local trace/log storage are outside the metric-store contract.
+- Logs are first-party: native OTLP Explore search with service/time filters and trace links; optional Loki frame
+  rendering remains behind the compatibility adapter.
+- Traces are first-party for native OTLP search and trace-ID lookup: hierarchy, timeline, error attributes, collapse,
+  and `?traceId=` deep links. A local one-node Metrics233 instance stores these signals; Tempo/Loki are optional
+  external integrations, not required services. One trace detail is bounded to 1,000 spans per response.
 - Above 50k time/numeric cells, TimeSeries prepares transferable buffers in slices and uses a Worker to normalize,
   stack and preserve min/max/gap boundaries. All series share the soft pixel budget; zoom re-queries. JSON parsing
   and the unavailable-Worker fallback remain main-thread work. See the measured performance baseline.

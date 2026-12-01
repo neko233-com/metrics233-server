@@ -20,7 +20,7 @@ func TestAgentInhibitionLifecycleUsesRealActiveSources(t *testing.T) {
 	require.NoError(t, err)
 	app := server.New(db, "", 30)
 	host := httptest.NewServer(app.Handler())
-	t.Cleanup(func() { host.Close(); app.Live.Close(); app.Plugins.Close(); db.DB.Close() })
+	t.Cleanup(func() { host.Close(); app.Live.Close(); app.Plugins.Close(); db.Close() })
 	file := func(name, body string) string {
 		path := filepath.Join(t.TempDir(), name)
 		require.NoError(t, os.WriteFile(path, []byte(body), 0600))

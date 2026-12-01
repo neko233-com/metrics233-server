@@ -79,10 +79,10 @@ func TestNotificationTemplateSnapshotBeforeRenderRetryRestartAndSecretIsolation(
 	_, err = s.SaveContactPoint(ctx, model.ContactPointInput{ContactPoint: point})
 	require.NoError(t, err)
 	require.NoError(t, s.DeleteNotificationTemplate(ctx, "ops", nil))
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e.Store = s
 	e.TemplateURL = &url.URL{Scheme: "http", Host: "changed.example"}
 	processGroup(t, e, at.Add(5*time.Second), true)

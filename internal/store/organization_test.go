@@ -21,7 +21,7 @@ func organizationStore(t *testing.T, orgID int64) *Store {
 	t.Helper()
 	s, err := OpenForOrganization(filepath.Join(t.TempDir(), "control.db"), orgID)
 	require.NoError(t, err)
-	t.Cleanup(func() { s.DB.Close() })
+	t.Cleanup(func() { s.Close() })
 	return s
 }
 
@@ -36,12 +36,12 @@ func TestOrganizationStoreImmutableOwnerAndLegacyPath(t *testing.T) {
 	// Remove only the new marker to model an existing unpartitioned database.
 	_, err = s.DB.Exec(`DROP TABLE store_identity`)
 	require.NoError(t, err)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	_, err = OpenForOrganization(s.Path, 2)
 	require.ErrorContains(t, err, "legacy database")
 	legacy, err := Open(s.Path)
 	require.NoError(t, err)
-	defer legacy.DB.Close()
+	defer legacy.Close()
 	require.Equal(t, int64(1), legacy.OrganizationID())
 	require.Equal(t, s.Path, legacy.Path)
 	loaded, err := legacy.DataSource(ctx, d.UID)
@@ -143,7 +143,7 @@ INSERT INTO target_connections(id,kind,username,database_name,tls_mode,secrets) 
 			keyPath := filepath.Join(filepath.Dir(s.Path), "secrets.key")
 			key, err := os.ReadFile(keyPath)
 			require.NoError(t, err)
-			require.NoError(t, s.DB.Close())
+			require.NoError(t, s.Close())
 			reopened, err := Open(s.Path)
 			if tamper {
 				require.ErrorContains(t, err, "cannot decrypt alert_contact_points")
@@ -157,7 +157,7 @@ INSERT INTO target_connections(id,kind,username,database_name,tls_mode,secrets) 
 				}
 			} else {
 				require.NoError(t, err)
-				defer reopened.DB.Close()
+				defer reopened.Close()
 				for _, row := range rows {
 					var sealed []byte
 					require.NoError(t, reopened.DB.QueryRow(`SELECT secrets FROM `+row.table+` WHERE `+row.column+`=?`, row.id).Scan(&sealed))
@@ -211,10 +211,10 @@ func TestOrganizationSharedPackagesKeepAppAndDatasourceSettingsLocal(t *testing.
 	}
 	require.ErrorContains(t, other.SavePlugin(ctx, app), "instance operation")
 	require.ErrorContains(t, other.DeletePlugin(ctx, child.ID), "instance operation")
-	require.NoError(t, other.DB.Close())
+	require.NoError(t, other.Close())
 	reopened, err := OpenForOrganization(other.Path, 2)
 	require.NoError(t, err)
-	defer reopened.DB.Close()
+	defer reopened.Close()
 	require.NoError(t, reopened.BindPluginRegistry(primary))
 	settings, err := reopened.AppSettings(ctx, app.ID)
 	require.NoError(t, err)

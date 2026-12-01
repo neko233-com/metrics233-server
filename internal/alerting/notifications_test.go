@@ -22,7 +22,7 @@ func notificationStore(t *testing.T) *store.Store {
 	t.Helper()
 	s, err := store.Open(filepath.Join(t.TempDir(), "notifications.db"))
 	require.NoError(t, err)
-	t.Cleanup(func() { s.DB.Close() })
+	t.Cleanup(func() { s.Close() })
 	return s
 }
 
@@ -82,10 +82,10 @@ func TestNotificationFiringResolvedRetryAndRestart(t *testing.T) {
 	processed, err = e.ProcessNotification(ctx, at.Add(2*time.Second))
 	require.NoError(t, err)
 	assert.False(t, processed, "resolution must wait for the earlier firing retry")
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e.Store = s
 	processed, err = e.ProcessNotification(ctx, at.Add(7*time.Second))
 	require.NoError(t, err)
@@ -178,7 +178,7 @@ func TestNotificationSecretKeyMustBeRetained(t *testing.T) {
 	require.NoError(t, err)
 	_, err = s.SaveContactPoint(context.Background(), model.ContactPointInput{ContactPoint: model.ContactPoint{UID: "point", Name: "point", URL: "http://localhost/webhook"}})
 	require.NoError(t, err)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	require.NoError(t, os.Remove(filepath.Join(filepath.Dir(path), "secrets.key")))
 	_, err = store.Open(path)
 	require.Error(t, err)

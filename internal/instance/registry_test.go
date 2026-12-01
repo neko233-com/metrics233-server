@@ -42,7 +42,7 @@ func registryFixture(t *testing.T) (*Registry, *identity.Store, *server.Server) 
 		primary.CloseSQLSources()
 		primary.Live.Close()
 		primary.Plugins.Close()
-		control.DB.Close()
+		control.Close()
 		catalog.Close()
 	})
 	return r, catalog, primary

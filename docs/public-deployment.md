@@ -39,6 +39,14 @@ origin trust; listing trusted proxies enables client-IP interpretation only.
 Keep `METRICSPANEL_INGEST_TOKEN` in a protected service EnvironmentFile; never pass secrets as CLI arguments.
 The service account needs read/write access only to the data directory.
 
+For direct VPC OTLP senders, set the primary `METRICSPANEL_LISTEN`/`--listen` to one explicit RFC1918 or IPv6 ULA
+address on port `7333`, or bind `0.0.0.0:7333` when senders need the host's private IPv4 address. The HTTPS proxy
+can continue using `127.0.0.1:7333` when the listener is wildcard. The listener uses the same authentication and
+ingest-only token policy. Before enabling wildcard binding, restrict port `7333` to the VPC in both the cloud
+security group and host firewall; never allow it from public CIDRs. The production deployment hook accepts only
+loopback, a specific RFC1918/IPv6 ULA address, or the IPv4 wildcard; it rejects public, link-local and hostname
+bindings.
+
 Before starting the public service, create the first administrator offline from a user-operated root terminal:
 
 ```sh
@@ -91,7 +99,8 @@ each proxy address.
 
 ## 3. Firewall and network
 
-- Expose only `443/tcp` publicly. Keep `7333` bound to `127.0.0.1` or a private interface.
+- Expose only `443/tcp` publicly. Bind `7333` to loopback, a specific private address, or `0.0.0.0` when VPC
+  services need direct access; cloud and host firewalls must allow port `7333` only from the VPC.
 - Do not expose ClickHouse, SQLite files, the identity database or `secrets.key`.
 - Restrict SSH and administrative access separately.
 - Use a host firewall and, when available, a cloud security group.
@@ -109,7 +118,7 @@ In local-account mode:
   `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`,
   `Permissions-Policy` and a restrictive CSP. HSTS is added when TLS is detected or `--root-url` is HTTPS.
 - `METRICSPANEL_TOKEN`, if deliberately set, retains compatibility Admin access; account-only production clears it.
-  The separate ingest token permits only five exact POST paths. Use the account session for the backoffice.
+  The separate ingest token permits only nine exact POST paths. Use the account session for the backoffice.
 
 ## 5. Secrets and data leakage checklist
 

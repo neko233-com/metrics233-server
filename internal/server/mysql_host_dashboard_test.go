@@ -15,7 +15,7 @@ import (
 func TestManagedMySQLDashboardCreatePreservesLaterCustomPanels(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer db.DB.Close()
+	defer db.Close()
 	ctx := context.Background()
 	h, err := db.SaveManagedHost(ctx, model.ManagedHost{Name: "Fixture MySQL", Address: "127.0.0.1", Port: 22, User: "metrics", Target: model.Target{Name: "mysql", Kind: "mysql", URL: "mysql://localhost:3306", IntervalSeconds: 30}}, "fixture")
 	require.NoError(t, err)

@@ -29,7 +29,7 @@ func nativeSourceStoreForOrganization(t *testing.T, url string, organizationID i
 	ctx := context.Background()
 	s, err := OpenForOrganization(filepath.Join(t.TempDir(), "source.db"), organizationID)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = s.DB.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 	point, err := s.SaveContactPoint(ctx, model.ContactPointInput{ContactPoint: model.ContactPoint{UID: "point", Name: "Source", URL: "http://127.0.0.1:1/legacy"}})
 	require.NoError(t, err)
 	require.NoError(t, s.InitializeReceiverSchema(ctx))
@@ -373,7 +373,7 @@ func TestReceiverSourceEnvelopeTypedIdentityAndPreOpenMissingKeyGuard(t *testing
 	require.ErrorIs(t, s.openReceiver("notification-source", "0"+fmt.Sprint(source.ID), source.OwnerEpoch, sealed, &value), ErrReceiverSnapshot, "typed UID AAD distinguishes textual identities")
 	other, err := OpenForOrganization(filepath.Join(t.TempDir(), "other.db"), 9007199254740993)
 	require.NoError(t, err)
-	defer other.DB.Close()
+	defer other.Close()
 	other.secretKey = append([]byte{}, s.secretKey...)
 	require.ErrorIs(t, other.openReceiver("notification-source", fmt.Sprint(source.ID), source.OwnerEpoch, sealed, &value), ErrReceiverSnapshot, "organization AAD keeps exact int64 identity")
 	// Leave only a sealed source row: Open must refuse to invent a replacement
@@ -385,7 +385,7 @@ func TestReceiverSourceEnvelopeTypedIdentityAndPreOpenMissingKeyGuard(t *testing
 		require.NoError(t, err)
 	}
 	path := s.Path
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	require.NoError(t, os.Remove(filepath.Join(filepath.Dir(path), "secrets.key")))
 	_, err = Open(path)
 	require.Error(t, err)

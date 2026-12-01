@@ -1024,7 +1024,7 @@ func (e environment) verifyHNSW() string {
 	require.NoError(e.t, err)
 	s, err := store.Open(filepath.Join(e.t.TempDir(), "vector-control.db"))
 	require.NoError(e.t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	s.Backend = backend
 	random := rand.New(rand.NewSource(233))
 	start := time.Now().Add(-10 * time.Minute).UnixMilli()

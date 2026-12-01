@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 账号会话 | `METRICSPANEL_AUTH=local` | 按 Admin/Editor/Viewer 权限访问后台；生产推荐 |
 | 管理 Token | `METRICSPANEL_TOKEN` | 兼容 workspace 管理、读取和上报权限；local 下仍是旧 Admin 凭据，账号专用部署必须清空 |
-| 上报专用 Token | `METRICSPANEL_INGEST_TOKEN` | 仅 POST 原生 JSON、两条 remote-write 和两条 OTLP 地址；仍受来源 IP 策略约束 |
+| 上报专用 Token | `METRICSPANEL_INGEST_TOKEN` | 仅 POST 原生 JSON、两条 remote-write 和六条 OTLP 信号地址；仍受来源 IP 策略约束 |
 
 ## 启动配置
 
@@ -21,10 +21,10 @@
 - `POST /api/v1/ingest`
 - `POST /api/v1/write`
 - `POST /prometheus/api/v1/write`
-- `POST /v1/metrics`
-- `POST /otlp/v1/metrics`
+- `POST /v1/metrics`, `/v1/traces`, `/v1/logs`
+- `POST /otlp/v1/metrics`, `/otlp/v1/traces`, `/otlp/v1/logs`
 
-携带匹配的专用凭据访问查询、来源列表/策略、告警/通知、登录/初始化账号、Live/session、其他方法、未知地址，甚至公共静态/health 地址，都返回 403；附带有效 Admin cookie 也不会扩大此权限。未携带凭据的原公共 health/静态契约不变。缺少/错误凭据、错误认证格式和重复/混合 Authorization 返回 401；URL 参数、cookie 不能代替头。local 模式只在上述五条精确 POST 路径分配本物理存储组织的 Editor system principal，不授予 Admin 或跨组织权限；配置自定义授权提供器时拒绝该旁路。UI 使用账号登录后的会话，管理 Token 保留兼容权限，账号专用生产必须清空该变量。
+携带匹配的专用凭据访问查询、来源列表/策略、告警/通知、登录/初始化账号、Live/session、其他方法、未知地址，甚至公共静态/health 地址，都返回 403；附带有效 Admin cookie 也不会扩大此权限。未携带凭据的原公共 health/静态契约不变。缺少/错误凭据、错误认证格式和重复/混合 Authorization 返回 401；URL 参数、cookie 不能代替头。local 模式只在上述九条精确 POST 路径分配本物理存储组织的 Editor system principal，不授予 Admin 或跨组织权限；配置自定义授权提供器时拒绝该旁路。UI 使用账号登录后的会话，管理 Token 保留兼容权限，账号专用生产必须清空该变量。
 
 专用 Token 是单 workspace 的共享写凭据，不是每应用独立账号。它不能自助解封 IP 或读取指标，但知晓它的上报者可以从已允许的地址写入有效样本。轮换该值会影响所有使用此值的上报方；没有按 Token 单独吊销或计费身份。HTTPS、网络隔离和协议/容量上限仍需正确配置。
 
@@ -42,4 +42,4 @@
 
 ## 验证
 
-真实本地 HTTP/TLS 验证 token 与 local 模式五入口、账号登录/安全 cookie/登出、专用 Token 管理拒绝/防自解封、重复头与替代凭据；定向测试还覆盖 scoped Editor principal、自定义授权拒绝、鉴权优先、策略表失败零读体/零写入、辅助记录失败保留 ACK、部分 remote-write 计数、IPv4-mapped/代理链、跨组织隔离、并发计数/CAS 和满容量回滚。浏览器、不可变产物及线上 Token 配置由交付任务分别验收；本地回归没有读取线上凭据。
+真实本地 HTTP/TLS 验证 token 与 local 模式九入口、账号登录/安全 cookie/登出、专用 Token 管理拒绝/防自解封、重复头与替代凭据；定向测试还覆盖 scoped Editor principal、自定义授权拒绝、鉴权优先、策略表失败零读体/零写入、辅助记录失败保留 ACK、部分 remote-write 计数、IPv4-mapped/代理链、跨组织隔离、并发计数/CAS 和满容量回滚。浏览器、不可变产物及线上 Token 配置由交付任务分别验收；本地回归没有读取线上凭据。

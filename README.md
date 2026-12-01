@@ -5,10 +5,11 @@
 [![CI](https://github.com/neko233-com/metrics233-server/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/neko233-com/metrics233-server/actions/workflows/ci.yml)
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-A zero-configuration, single-node monitoring appliance: **collection, storage and dashboards in one service**.
+A zero-configuration, single-node monitoring appliance: **OTLP ingest, storage and dashboards in one service**.
 **Go 1.27, Vite+, React 19, React Router and a native agent CLI**.
-Collect Prometheus/OpenMetrics, OTLP/HTTP, MySQL, Redis and other common sources; store time-series samples and local
-metric-window vectors; build dashboards, Explore views and alerts without a Grafana server or plugin ecosystem.
+Receive actively pushed OTLP metrics, traces and logs, and optionally collect Prometheus/OpenMetrics, MySQL, Redis
+and other sources; store time-series samples plus local trace/log data and metric-window vectors; build dashboards,
+Explore views and alerts without requiring Prometheus, Tempo, Loki or a Grafana server.
 The product UI supports English and Chinese. Production UI assets are embedded in the Go executable.
 
 The [instance directory](docs/instance-directory.md) provides searchable service cards, environment/category filters,
@@ -19,8 +20,9 @@ of Grafana-style time-series colors, threshold gauges and visualization behavior
 sustained alerts, then saves the collector, dashboard and rules atomically. Existing targets reuse protected
 credentials. Resource cards live under **Dashboards → Infrastructure**; agents use the same HTTP/CLI contract.
 
-Use the standalone [metrics233-lib-go SDK](https://github.com/neko233-com/metrics233-lib-go) for fluent business
-Counter/Gauge instrumentation and explicit push/shutdown. The [metrics233-all aggregate](https://github.com/neko233-com/metrics233-all)
+Instrument applications with their language's OpenTelemetry SDK and its standard OTLP exporter. Existing
+`metrics233-lib-go` and Rust SDKs remain compatibility options for older integrations; new services can push
+metrics, traces and logs with the same OpenTelemetry contract. The [metrics233-all aggregate](https://github.com/neko233-com/metrics233-all)
 pins matching server and SDK commits as Git submodules. The repository and Go module are now `metrics233-server`;
 the `metricspanel` command, `METRICSPANEL_*` settings and existing HTTP routes retain their contracts.
 
@@ -38,11 +40,12 @@ optional migration support, not the product foundation. See the [project goals](
 
 ```mermaid
 flowchart LR
-  Sources["Host / database collectors<br/>Go / Rust / HTTP business senders"] --> Ingest["Write-only authentication<br/>source policy · bounded batches"]
+  Sources["OTel SDKs actively push<br/>metrics · traces · logs"] --> Ingest["Write-only authentication<br/>source policy · bounded batches"]
   Ingest --> TSDB["Embedded TSDB<br/>XOR chunks · Zstd WAL · indexes"]
+  Ingest --> Telemetry["Adjacent SQLite<br/>OTLP spans · logs"]
   TSDB --> Query["PromQL / metric queries"]
   Query --> UI["Native UI<br/>host gauges · instance dashboards · templates"]
-  External["Optional Prometheus / SQL<br/>Loki / Tempo services"] --> Adapters["Authenticated datasource adapters"]
+  External["Optional scrape / SQL<br/>external Loki / Tempo"] --> Adapters["Optional collectors / adapters"]
   Adapters --> UI
   Query --> Alerts["Sustained trigger · confirmed recovery<br/>grouping · notification cooldown"]
   Alerts --> Feishu["Feishu cards / other receivers"]
@@ -53,8 +56,8 @@ flowchart LR
   Config --> Alerts
 ```
 
-All three embedded engines run in the same process; no separate Prometheus, vector service or OLTP metric table
-is required. Time-series retention defaults to 15 days. Vector windows are explicit and bounded, rather than
+Metrics, traces and logs are pushed to one Metrics233 service. No Prometheus, Tempo or Loki process is required.
+Metric samples, traces and logs default to 15-day retention. Vector windows are explicit and bounded, rather than
 automatically embedding every observation. See [storage contracts and measured profiles](docs/embedded-storage.md),
 [host resources](docs/host-resources.md) and the [acceptance ledger](docs/status.md).
 
@@ -62,8 +65,8 @@ Isolated formal-runtime evidence: a ten-minute 4000-series/500-samples-per-secon
 and 600 queries from one reader concurrent with writes, with exact restart readback, an 87.6 MB cgroup peak and
 5.45 MB active data before restart.
 See the [declared workload and limits](docs/embedded-sustained-profile.md), rather than extrapolating a capacity SLO.
-Optional Tempo search/detail has a [real-daemon OTLP and browser contract](docs/tempo-live-validation.md); logs/traces
-stay in their configured upstream service instead of being implied as local metric-store ingestion.
+OTLP spans and logs use the same receiver identity and ingest-only token as metrics, then appear in native Explore.
+External Tempo/Loki integrations remain available as optional adapters, but are not part of the default service path.
 
 ## Run locally
 
@@ -239,19 +242,21 @@ Both modes run at the same time: **pull** uses `targets add` scrape jobs and nat
 
 ### OpenTelemetry OTLP/HTTP
 
-Point an OTLP/HTTP metrics exporter at `/v1/metrics` (the alias `/otlp/v1/metrics` is also accepted):
+Configure the OpenTelemetry SDK to actively push OTLP/HTTP to Metrics233. The standard paths are `/v1/metrics`,
+`/v1/traces` and `/v1/logs`; each also has an `/otlp/v1/...` alias. The generic OTLP endpoint appends the signal
+path automatically. Use a dedicated ingest-only token in the Authorization header:
 
 ```sh
 OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:7333 \
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer $METRICSPANEL_TOKEN" \
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer $METRICSPANEL_INGEST_TOKEN" \
 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
 your-service
 ```
 
-The receiver accepts protobuf or JSON, gzip, gauges, cumulative sums, explicit cumulative histograms and summaries. Resource attributes become labels
+The metrics receiver accepts protobuf or JSON, gzip, gauges, cumulative sums, explicit cumulative histograms and summaries. The traces and logs receivers accept standard OTLP protobuf or JSON and store accepted records in adjacent telemetry.db. Resource attributes become labels
 (`service.name` → `service_name`), scope name/version become `otel_scope_name`/`otel_scope_version`, and histogram
 buckets become `_bucket`/`_count` and optional `_sum` series. Requests are limited to 16 MiB and 10,000 expanded samples in total; an oversized request writes nothing. Unsupported datapoints use OTLP `partial_success`. See the [precise collection contract](docs/collection-modes.md). OTLP
-writes use the same role policy as `/api/v1/ingest`; non-loopback deployments require the workspace token.
+writes use the same role policy as `/api/v1/ingest`; production senders use the dedicated ingest-only token.
 Timestamp is Unix milliseconds; omitted / zero uses server time. Duplicate series/timestamp writes replace the prior value.
 The [Go example](examples/go-service/main.go) demonstrates both exporter and push integration. MySQL can use the official `mysqld_exporter` with `.my.cnf` credentials or the native SQL collector.
 

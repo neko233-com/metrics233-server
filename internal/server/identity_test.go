@@ -15,7 +15,7 @@ import (
 func TestOrganizationHandlerRequiresTrustedMatchingPrincipal(t *testing.T) {
 	db, err := store.OpenForOrganization(filepath.Join(t.TempDir(), "control.db"), 2)
 	require.NoError(t, err)
-	defer db.DB.Close()
+	defer db.Close()
 	handler := server.New(db, "legacy-shared-token", 30).Handler()
 	principal := identity.Principal{OrgID: 2, ID: 5, Type: identity.TypeUser, Login: "operator", Name: "Operator", Role: identity.RoleViewer}
 	for _, tc := range []struct {

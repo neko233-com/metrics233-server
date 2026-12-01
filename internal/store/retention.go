@@ -53,10 +53,18 @@ func (s *Store) PruneMetricRetention(ctx context.Context, fallback int, now time
 		if err = backend.setRetention(ctx, value.Days); err != nil {
 			return err
 		}
-		return backend.Prune(ctx, now.Add(-time.Duration(value.Days)*24*time.Hour).UnixMilli())
+		cutoff := now.Add(-time.Duration(value.Days) * 24 * time.Hour)
+		if err := backend.Prune(ctx, cutoff.UnixMilli()); err != nil {
+			return err
+		}
+		return s.Telemetry.Prune(ctx, cutoff)
 	}
 	if s.Backend != nil {
-		return s.Backend.Prune(ctx, now.Add(-time.Duration(days)*24*time.Hour).UnixMilli())
+		cutoff := now.Add(-time.Duration(days) * 24 * time.Hour)
+		if err := s.Backend.Prune(ctx, cutoff.UnixMilli()); err != nil {
+			return err
+		}
+		return s.Telemetry.Prune(ctx, cutoff)
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -70,7 +78,10 @@ func (s *Store) PruneMetricRetention(ctx context.Context, fallback int, now time
 	if err := pruneMetricRows(ctx, tx, now.Add(-time.Duration(days)*24*time.Hour).UnixMilli()); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	return s.Telemetry.Prune(ctx, now.Add(-time.Duration(days)*24*time.Hour))
 }
 
 func (s *Store) SaveMetricRetention(ctx context.Context, value MetricRetention) (MetricRetention, error) {

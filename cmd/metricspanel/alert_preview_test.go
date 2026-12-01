@@ -19,7 +19,7 @@ func TestAgentPreviewGraphsRulesErrorsAuthenticationAndNoPersistence(t *testing.
 	require.NoError(t, err)
 	app := server.New(s, "agent-preview-token-233", 30)
 	host := httptest.NewServer(app.Handler())
-	t.Cleanup(func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.DB.Close() })
+	t.Cleanup(func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.Close() })
 	file := filepath.Join(t.TempDir(), "graph.json")
 	graph := `{"condition":"C","data":[{"refId":"A","datasourceUid":"metricspanel","relativeTimeRange":{"from":120,"to":5},"model":{"expr":"vector(233)","instant":true}},{"refId":"C","datasourceUid":"__expr__","model":{"type":"math","expression":"$A * 2 > 400"}}]}`
 	for _, body := range []string{graph, `{"uid":"unsaved","grafana":` + graph + `,"runtime":{"state":"Firing"}}`} {

@@ -12,6 +12,7 @@ import {
 } from "../api";
 import { Chart } from "../components/Chart";
 import { PatternAnalysis } from "./PatternAnalysis";
+import { TelemetryExplore } from "./TelemetryExplore";
 import "./DatasourceExplore.css";
 const DatasourceExplore = lazy(() =>
   import("./DatasourceExplore").then((module) => ({
@@ -61,6 +62,15 @@ export function Explore({
     { uid: string; name: string; type: string }[]
   >([]);
   const [sourceError, setSourceError] = useState("");
+  const [signal, setSignal] = useState<"metrics" | "traces" | "logs">(() =>
+    new URLSearchParams(location.search).has("traceId") ? "traces" : "metrics",
+  );
+  const openTrace = (traceID: string) => {
+    const url = new URL(location.href);
+    url.searchParams.set("traceId", traceID);
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    setSignal("traces");
+  };
   useEffect(() => {
     const controller = new AbortController();
     void api<{ uid: string; name: string; type: string }[]>(
@@ -87,6 +97,14 @@ export function Explore({
           </p>
         </div>
       </div>
+      <div className="telemetry-signal-tabs" role="tablist" aria-label={getLocale() === "zh" ? "监控信号" : "Telemetry signals"}>
+        {([ ["metrics", "Metrics", "指标"], ["traces", "Traces", "链路"], ["logs", "Logs", "日志"] ] as const).map(([id, en, zh]) => (
+          <button key={id} type="button" role="tab" aria-selected={signal === id} onClick={() => setSignal(id)}>
+            {getLocale() === "zh" ? zh : en}
+          </button>
+        ))}
+      </div>
+      {signal !== "metrics" ? <TelemetryExplore kind={signal} onOpenTrace={openTrace} /> : <>
       <label className="explore-source-selector">
         {getLocale() === "zh" ? "数据源" : "Datasource"}
         <select
@@ -304,6 +322,7 @@ export function Explore({
           </section>
         </>
       )}
+      </>}
     </>
   );
 }

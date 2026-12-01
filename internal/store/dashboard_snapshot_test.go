@@ -25,10 +25,10 @@ func TestDashboardSnapshotSurvivesRestartAndSourceDeletion(t *testing.T) {
 	saved, err := db.SaveDashboard(ctx, imported.Dashboard)
 	require.NoError(t, err)
 	require.NoError(t, db.DeleteDashboard(ctx, "deleted-source"))
-	require.NoError(t, db.DB.Close())
+	require.NoError(t, db.Close())
 	db, err = store.Open(dbPath)
 	require.NoError(t, err)
-	defer db.DB.Close()
+	defer db.Close()
 	dashboards, err := db.Dashboards(ctx)
 	require.NoError(t, err)
 	found := false

@@ -20,7 +20,7 @@ func TestAgentTemplatesRenderWithoutReplacingSourceDefinitions(t *testing.T) {
 	require.NoError(t, err)
 	app := server.New(s, "", 30)
 	host := httptest.NewServer(app.Handler())
-	defer func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.DB.Close() }()
+	defer func() { host.Close(); app.Plugins.Close(); app.Live.Close(); s.Close() }()
 	file := filepath.Join(t.TempDir(), "template.json")
 	body := `{"uid":"agent-template","title":"Agent template","expr":"vector(233)","labels":{"severity":"{{ if gt $value 200.0 }}critical{{ else }}warning{{ end }}"},"annotations":{"summary":"{{ $labels.alertname }} has {{ $values.A.Value }} requests"}}`
 	require.NoError(t, os.WriteFile(file, []byte(body), 0600))

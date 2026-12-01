@@ -63,10 +63,10 @@ func TestSilenceDurableExpiryOverlapsAndStableDelivery(t *testing.T) {
 	second.EndsAt = at.Add(5 * time.Second)
 	_, err = s.SaveSilence(ctx, second, at.Add(2*time.Second))
 	require.NoError(t, err)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e.Store = s
 	processed, err = e.ProcessNotification(ctx, at.Add(4*time.Second))
 	require.NoError(t, err)

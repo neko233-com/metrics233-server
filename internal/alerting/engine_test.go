@@ -116,10 +116,10 @@ func TestPersistedTimersVersionCASAndRecordingRules(t *testing.T) {
 	first, err := e.Evaluate(ctx, r.UID, at)
 	require.NoError(t, err)
 	assert.Equal(t, "Pending", first.Runtime.Instances[0].State)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e = New(s, promcompat.New(s))
 	second, err := e.Evaluate(ctx, r.UID, at.Add(10*time.Second))
 	require.NoError(t, err)
@@ -158,7 +158,7 @@ func TestPersistedTimersVersionCASAndRecordingRules(t *testing.T) {
 func TestMutationGateCancellationAndScheduler(t *testing.T) {
 	s, err := store.Open(filepath.Join(t.TempDir(), "data.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	r := testRule()
 	r.ForSeconds = 0

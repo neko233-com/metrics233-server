@@ -29,7 +29,7 @@ func newCatalogServer(t *testing.T) (*store.Store, *server.Server, http.Handler)
 	t.Helper()
 	db, err := store.Open(filepath.Join(t.TempDir(), "catalog.db"))
 	require.NoError(t, err)
-	t.Cleanup(func() { db.DB.Close() })
+	t.Cleanup(func() { db.Close() })
 	app := server.New(db, "catalog-token-233", 30)
 	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -106,10 +106,10 @@ func TestCommunityPreviewImportAndDurableBoundExport(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, after, len(before)+1)
 	path := db.Path
-	require.NoError(t, db.DB.Close())
+	require.NoError(t, db.Close())
 	reopened, err := store.Open(path)
 	require.NoError(t, err)
-	defer reopened.DB.Close()
+	defer reopened.Close()
 	persisted, err := reopened.Dashboards(context.Background())
 	require.NoError(t, err)
 	var retained *model.Dashboard

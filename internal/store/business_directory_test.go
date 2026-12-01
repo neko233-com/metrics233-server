@@ -16,7 +16,7 @@ func TestBusinessDirectoryGlobalFiltersNaturalPagingAndNoteCAS(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "catalog.db")
 	s, err := Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	samples := []model.Sample{}
 	for i := 0; i < 75; i++ {

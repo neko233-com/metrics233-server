@@ -13,7 +13,7 @@ import (
 func TestAgentDiscoveryUsesActualRegistrationsAndProtectsManagement(t *testing.T) {
 	s, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	srv := New(s, "synthetic-management-credential", 15)
 	srv.ingestToken = "synthetic-ingest-credential-000000000000"
 	h, manifest := srv.handlerWithRouteManifest()

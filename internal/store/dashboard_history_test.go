@@ -26,7 +26,7 @@ func TestDashboardHistoryAllSavePathsAndImmutablePrecision(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "history.db")
 			s, err := store.Open(path)
 			require.NoError(t, err)
-			t.Cleanup(func() { _ = s.DB.Close() })
+			t.Cleanup(func() { _ = s.Close() })
 			ctx := context.Background()
 			folder, err := s.CreateFolder(ctx, model.Folder{UID: "saved-folder", Title: "Saved folder"})
 			require.NoError(t, err)
@@ -82,7 +82,7 @@ func TestDashboardHistoryAllSavePathsAndImmutablePrecision(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, "Return to the verified layout", v.Message)
 			assert.Equal(t, int64(3), v.RestoredFrom)
-			require.NoError(t, s.DB.Close())
+			require.NoError(t, s.Close())
 			s, err = store.Open(path)
 			require.NoError(t, err)
 			v, err = s.DashboardVersion(ctx, d.ID, 3)
@@ -106,7 +106,7 @@ func historyVersionNumbers(list model.DashboardVersionList) []int64 {
 func TestDashboardHistoryStableContinuationAndResourceScope(t *testing.T) {
 	s, err := store.Open(filepath.Join(t.TempDir(), "history.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	d := model.Dashboard{ID: "pages", Name: "Paged", Panels: []model.Panel{}}
 	for range 5 {
@@ -146,10 +146,10 @@ func TestDashboardHistoryBackfillRetainsOnlyAvailableRowWithoutRewrite(t *testin
 	raw := `{"grafana":{"uid":"old","version":17,"title":"Old","opaque":900719925474099312345},"annotations":[{"opaque":18446744073709551615}]}`
 	_, err = s.DB.Exec(`INSERT INTO dashboards(id,name,panels,updated_at,extras) VALUES('old','Old','[]',233,?)`, raw)
 	require.NoError(t, err)
-	require.NoError(t, s.DB.Close())
+	require.NoError(t, s.Close())
 	s, err = store.Open(path)
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	list, err := s.DashboardVersions(ctx, "old", 1000, 0, "")
 	require.NoError(t, err)
@@ -175,7 +175,7 @@ func TestDashboardHistoryBackfillRetainsOnlyAvailableRowWithoutRewrite(t *testin
 func TestDashboardHistoryFailedSavesAndConcurrentCASAreAtomic(t *testing.T) {
 	s, err := store.Open(filepath.Join(t.TempDir(), "atomic.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	d, err := s.SaveDashboard(ctx, model.Dashboard{ID: "atomic", Name: "Initial", Panels: []model.Panel{}})
 	require.NoError(t, err)

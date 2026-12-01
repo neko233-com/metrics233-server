@@ -19,7 +19,7 @@ func TestFailedMySQLScrapePublishesAvailabilityZero(t *testing.T) {
 	require.NoError(t, listener.Close())
 	db, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer db.DB.Close()
+	defer db.Close()
 	target, err := db.SaveTarget(context.Background(), model.Target{Name: "unreachable-fixture", Kind: "mysql", URL: "mysql://" + address, IntervalSeconds: 30})
 	require.NoError(t, err)
 	_, err = New(db).Scrape(context.Background(), target)

@@ -19,7 +19,7 @@ func TestDashboardHistoryCLIUsesRealServerAndExactJSON(t *testing.T) {
 	t.Setenv("METRICSPANEL_TOKEN", "history")
 	s, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	srv := server.New(s, "history", 30)
 	defer srv.Plugins.Close()
 	h := httptest.NewServer(srv.Handler())

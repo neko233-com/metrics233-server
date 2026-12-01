@@ -22,7 +22,7 @@ func grafRule(t *testing.T, source string) GrafanaRule {
 func TestLegacyGrafanaReduceThresholdMathClassicAndExport(t *testing.T) {
 	s, err := store.Open(filepath.Join(t.TempDir(), "grafana.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	e := New(s, promcompat.New(s))
 	base := `{"uid":"grafana","title":"Temperature","condition":"C","for":"10s","data":[{"refId":"A","datasourceUid":"metricspanel","relativeTimeRange":{"from":60,"to":0},"model":{"expr":"vector(233)","intervalMs":15000}},{"refId":"B","datasourceUid":"__expr__","model":{"type":"reduce","expression":"A","reducer":"mean"}},{"refId":"C","datasourceUid":"__expr__","model":{"type":"threshold","expression":"B","conditions":[{"evaluator":{"type":"gt","params":[200]}}]}}]}`
 	g := grafRule(t, base)

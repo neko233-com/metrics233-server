@@ -15,7 +15,7 @@ func TestFeishuContactPointLocalAccountRoleBoundary(t *testing.T) {
 	auth, catalog := newHandlerWithAdmin(t, "")
 	business, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, business.DB.Close()) })
+	t.Cleanup(func() { require.NoError(t, business.Close()) })
 	application := server.New(business, "", 30).Handler()
 	for _, role := range []identity.Role{identity.RoleViewer, identity.RoleEditor} {
 		_, err := catalog.CreateUser(t.Context(), identity.UserInput{Login: string(role), Password: "synthetic-password-233", Role: role, OrgID: 1})

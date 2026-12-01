@@ -7,14 +7,17 @@ MetricsPanel233 is a single-node Go service with a first-party browser workspace
 ```mermaid
 flowchart LR
   Exporters[Prometheus and OpenMetrics endpoints] --> Collector[Collectors]
-  Clients[Business clients] --> Ingest[Metric ingest API]
+  Apps[OTel applications] -->|OTLP metrics / traces / logs| Ingest[Authenticated OTLP API]
+  Clients[Business clients] --> Ingest
   Collector --> Store[Storage]
   Ingest --> Store
+  Ingest --> Telemetry[SQLite traces and logs]
   Browser[React workspace] --> API[Go HTTP API]
   CLI[metricspanel CLI] --> API
   API --> Store
   API --> Compat[Optional Grafana compatibility adapters]
   Store --> SQLite[SQLite control metadata]
+  Telemetry --> TelemetryDB[SQLite OTLP events]
   Store --> TSDB[Embedded XOR and Zstd time-series storage]
   Store --> Vectors[Embedded Badger and HNSW vectors]
   Store --> ClickHouse[Optional ClickHouse metric storage]
@@ -61,9 +64,11 @@ a separate SQLite file so metric retention and control-plane migrations never to
 ## Storage boundary
 
 Embedded XOR/Zstd time series and local Badger/HNSW vectors are the zero-configuration default; SQLite stores
-control metadata and the separate identity catalog. Explicit SQLite metrics remain a compatibility backend;
-ClickHouse is optional. Back up embedded metric/vector directories, control/identity catalogs, adjacent encryption
-key and plugins together; include the ClickHouse data when selected. Backend switches do not migrate data.
+control metadata, an adjacent `telemetry.db` for bounded OTLP spans/logs, and the separate identity catalog. Trace/log
+retention follows the configured metric retention (15 days by default). Explicit SQLite metrics remain a compatibility
+backend; ClickHouse is optional for metrics only. Back up embedded metric/vector directories, control/telemetry/identity
+databases, adjacent encryption key and plugins together; include ClickHouse data when selected. Backend switches do
+not migrate data.
 See [embedded durability/migration](embedded-storage.md) and the [README storage section](../README.md#storage-and-performance).
 
 ## Compatibility claims

@@ -51,7 +51,7 @@ nonfinite NaN
 func TestScrapeSuccessFailureAndScheduler(t *testing.T) {
 	s, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	exporter := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

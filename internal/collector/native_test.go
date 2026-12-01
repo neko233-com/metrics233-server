@@ -40,7 +40,7 @@ func TestNativeHTTPProtocolsAndAtomicFailures(t *testing.T) {
 		t.Run(fixture.kind, func(t *testing.T) {
 			db, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 			require.NoError(t, err)
-			defer db.DB.Close()
+			defer db.Close()
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				user, password, ok := r.BasicAuth()
 				assert.True(t, ok)

@@ -38,7 +38,7 @@ The full validation workflow still runs only on `v*` tags or explicit dispatch.
 ## Upgrade and rollback
 
 1. Keep the existing binary/image and its checksum manifest. Stop writes and take a consistent full backup of
-   control database (including any WAL), `identity.db`, `secrets.key`, plugin directory and metric backend data.
+   control database (including any WAL), `telemetry.db` (including any WAL), `identity.db`, `secrets.key`, plugin directory and metric backend data.
 2. Restore that backup into a separate empty directory/volume and verify sign-in, metric queries and decryption
    before changing the live installation. Never restore identity or encryption keys from an unrelated instance.
 3. Existing ClickHouse Compose users must include `compose.clickhouse.yml`; the default `compose.yml` now selects

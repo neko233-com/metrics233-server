@@ -43,7 +43,7 @@ func TestRealSDKChunkedFallbackPartialFailureAndCallbackCancellation(t *testing.
 			s, err := store.Open(filepath.Join(t.TempDir(), "control.db"))
 			require.NoError(t, err)
 			manager := New(s, "", []string{"metricspanel-sdk-datasource"})
-			t.Cleanup(func() { manager.Close(); s.DB.Close() })
+			t.Cleanup(func() { manager.Close(); s.Close() })
 			_, err = manager.Install(ctx, raw, "")
 			require.NoError(t, err)
 			ds, err := s.SaveDataSource(ctx, model.DataSourceInput{DataSource: model.DataSource{UID: "sdk-test", Name: "SDK test", Type: "metricspanel-sdk-datasource"}, SecureJSONData: map[string]string{"apiKey": "test-secret-233"}})

@@ -15,7 +15,7 @@ import (
 func TestAlertHistoryBoundAndScheduleLifecycle(t *testing.T) {
 	s, err := store.Open(filepath.Join(t.TempDir(), "alerts.db"))
 	require.NoError(t, err)
-	defer s.DB.Close()
+	defer s.Close()
 	ctx := context.Background()
 	r := model.AlertRule{UID: "history", Title: "History test", Expr: "vector(1)", IntervalSeconds: 5}
 	r.Defaults()
