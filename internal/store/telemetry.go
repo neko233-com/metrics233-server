@@ -808,7 +808,9 @@ func telemetryWindow(filter TelemetryFilter) (int64, int64) {
 	if to-from > int64((3650*24*time.Hour)/time.Millisecond) {
 		from = to - int64((3650*24*time.Hour)/time.Millisecond)
 	}
-	return from * int64(time.Millisecond), to * int64(time.Millisecond)
+	// Both endpoints are inclusive buckets in Unix milliseconds.
+	const nanosPerMillisecond = int64(time.Millisecond)
+	return from * nanosPerMillisecond, to*nanosPerMillisecond + nanosPerMillisecond - 1
 }
 
 func telemetryStatus(status int32) string {

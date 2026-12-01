@@ -37,7 +37,9 @@ func TestOTLPSignalsAcceptJSONAndProtobufAndAreQueryable(t *testing.T) {
 	} {
 		t.Run(format.name, func(t *testing.T) {
 			_, handler := setup(t, "")
-			now := uint64(time.Now().UnixNano())
+			bucket := time.Now().Add(-time.Minute).Truncate(time.Millisecond)
+			now := uint64(bucket.Add(900 * time.Microsecond).UnixNano())
+			window := fmt.Sprintf("from=%d&to=%d", bucket.UnixMilli(), bucket.UnixMilli())
 			traceRequest := traceFixture(now)
 			traceBody, err := format.marshal(traceRequest)
 			require.NoError(t, err)
@@ -45,6 +47,15 @@ func TestOTLPSignalsAcceptJSONAndProtobufAndAreQueryable(t *testing.T) {
 			require.Equal(t, http.StatusOK, traceResponse.Code, traceResponse.Body.String())
 			require.Equal(t, "1", traceResponse.Header().Get("X-Accepted-Spans"))
 			require.Empty(t, decodeTraceResponse(t, format.contentType, traceResponse.Body.Bytes()).GetPartialSuccess())
+
+			traceList := httptest.NewRecorder()
+			handler.ServeHTTP(traceList, httptest.NewRequest(http.MethodGet, "/api/v1/telemetry/traces?"+window, nil))
+			require.Equal(t, http.StatusOK, traceList.Code, traceList.Body.String())
+			var traceResult struct {
+				Traces []map[string]any `json:"traces"`
+			}
+			require.NoError(t, json.Unmarshal(traceList.Body.Bytes(), &traceResult))
+			require.Len(t, traceResult.Traces, 1)
 
 			traceID := fmt.Sprintf("%x", fixtureTraceID)
 			tracePath := "/api/v1/telemetry/traces/" + traceID
@@ -66,7 +77,7 @@ func TestOTLPSignalsAcceptJSONAndProtobufAndAreQueryable(t *testing.T) {
 			require.Equal(t, "1", logResponse.Header().Get("X-Accepted-Log-Records"))
 			require.Empty(t, decodeLogResponse(t, format.contentType, logResponse.Body.Bytes()).GetPartialSuccess())
 
-			logsPath := "/api/v1/telemetry/logs?service=sfgo-gateway&traceId=" + url.QueryEscape(traceID) + "&search=payment"
+			logsPath := "/api/v1/telemetry/logs?service=sfgo-gateway&traceId=" + url.QueryEscape(traceID) + "&search=payment&" + window
 			logs := httptest.NewRecorder()
 			handler.ServeHTTP(logs, httptest.NewRequest(http.MethodGet, logsPath, nil))
 			require.Equal(t, http.StatusOK, logs.Code, logs.Body.String())

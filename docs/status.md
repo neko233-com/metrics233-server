@@ -3,9 +3,10 @@
 ### 2026-12-01 — OTLP 主动上报候选（发布前）
 
 - **目标：** 让 Metrics233 直接接收 SDK/Gateway 主动发送的 OTLP 指标、Trace 和日志，并在本机 Explore 查询。
-- **做了什么：** 新增鉴权、有界的 OTLP HTTP 接收和遥测存储/查询；原有 Prometheus scrape 与 SDK 采集路径保留。Rust Gateway 的指标主动推送由后端配套实现；日志仍留在既有本地 logger，避免在日志脱敏边界未验证前外发。此候选已固定在待推送的 `main` 源码变更中。
+- **做了什么：** 新增鉴权、有界的 OTLP HTTP 接收和遥测存储/查询；原有 Prometheus scrape 与 SDK 采集路径保留。Rust Gateway 的指标主动推送由后端配套实现；日志仍留在既有本地 logger，避免在日志脱敏边界未验证前外发。首个候选已推送到 `main` 源码变更中。
 - **验证：** `CGO_ENABLED=0 GOWORK=off go test ./... -count=1 -timeout 10m`、`go vet ./...`、`npm run test:unit`、`npm run build`、`go build -tags webui` 及登录/首页 smoke 均通过。完整 `npx playwright test` 为 **109 passed / 3 skipped / 0 failed**；跳过项是无本机 Tempo、MySQL、PostgreSQL 专用环境的集成用例。
-- **接下来：** 推送 Metrics233 `main`；BuildWorld 项目 50 以固定源码 SHA 和版本 `0.2.38` 完成构建、目标预检和发布；回读线上版本/数据库就绪及 HTTPS 行为，再验证 Gateway、SDK 实际上报。生产完成记录、任务编号和源码 SHA 在发布回读后补齐。
+- **接下来：** BuildWorld 项目 50 以修正后的固定源码 SHA 和版本 `0.2.39` 完成构建、目标预检和发布；回读线上版本/数据库就绪及 HTTPS 行为，再验证 Gateway、SDK 实际上报。生产完成记录、任务编号和源码 SHA 在发布回读后补齐。
+- **发布复测：** BuildWorld #35 在发布前发现毫秒上界漏查。同一毫秒内的 Trace 和日志现在都包含在查询结果中。Windows 定向用例先复现失败，再连续通过 20 次。
 - **总进度：** 保持加权 **96%**，沿用下方 8 条工作流既有权重（15/15/15/15/15/10/5/10）；本地接收与浏览器证据不替代生产发布验收。
 - **风险 / 边界：** 本记录只覆盖本机与浏览器验证；尚无生产发布、线上 OTLP 实收或长时间容量证据。真实 Tempo 与外部 SQL 夹具未在本轮运行。
 
