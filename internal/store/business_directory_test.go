@@ -76,6 +76,80 @@ func TestBusinessDirectoryGlobalFiltersNaturalPagingAndNoteCAS(t *testing.T) {
 	require.Equal(t, note, item.Note)
 }
 
+func TestBusinessDirectoryRetiresInactiveInstancesUntilTheyReportAgain(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "catalog.db"))
+	require.NoError(t, err)
+	defer s.Close()
+	ctx := context.Background()
+
+	liveCenter := model.BusinessIdentity{Service: "center", Role: "center", ServerID: "center", Instance: "shared-center", Channel: "shared", Environment: "shared"}
+	oldCenter := model.BusinessIdentity{Service: "center", Role: "center", ServerID: "center", Instance: "old-center", Channel: "wechat", Environment: "audit"}
+	lateGame := model.BusinessIdentity{Service: "game", Role: "logic", ServerID: "100", Instance: "game-100", Channel: "taptap", Environment: "release"}
+	liveCenterID := BusinessInstanceID(liveCenter)
+	oldCenterID := BusinessInstanceID(oldCenter)
+	lateGameID := BusinessInstanceID(lateGame)
+	oldSample := model.Sample{Name: "center_requests_total", Labels: oldCenter.Labels(), Value: 1}
+	require.NoError(t, s.RecordBusinessInstances(ctx, []model.Sample{
+		{Name: "center_requests_total", Labels: liveCenter.Labels(), Value: 1},
+		oldSample,
+		{Name: "game_players_online", Labels: lateGame.Labels()},
+	}, ""))
+	_, err = s.SaveDashboard(ctx, model.Dashboard{ID: "template", Name: "Center template"})
+	require.NoError(t, err)
+	binding := model.BusinessBinding{Mode: "inherit", DashboardID: "template"}
+	_, err = s.BindBusinessDashboard(ctx, liveCenterID, binding)
+	require.NoError(t, err)
+	oldBound, err := s.BindBusinessDashboard(ctx, oldCenterID, binding)
+	require.NoError(t, err)
+	note, err := s.SaveBusinessNote(ctx, oldCenterID, model.BusinessNote{Description: "Historic center"})
+	require.NoError(t, err)
+
+	now := time.Now()
+	_, err = s.DB.ExecContext(ctx, "UPDATE business_instances SET last_seen=? WHERE id=?", now.Add(-48*time.Hour).UnixMilli(), oldCenterID)
+	require.NoError(t, err)
+	_, err = s.DB.ExecContext(ctx, "UPDATE business_instances SET last_seen=? WHERE id=?", now.Add(-48*time.Hour+time.Minute).UnixMilli(), lateGameID)
+	require.NoError(t, err)
+
+	page, err := s.BusinessDirectory(ctx, BusinessDirectoryFilter{Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, page.Items, 2)
+	require.Equal(t, 2, page.Total)
+	require.Equal(t, map[string]int{"all": 2, "center": 1, "game": 1, "gateway": 0, "sdk": 0}, page.Counts)
+	require.Equal(t, map[string]int{"shared": 1, "taptap": 1}, page.Platforms)
+	require.Equal(t, map[string]int{"recent": 1, "overdue": 1}, page.Reports)
+	require.Equal(t, []string{"release", "shared"}, page.Environments)
+
+	overdue, err := s.BusinessDirectory(ctx, BusinessDirectoryFilter{Limit: 10, Report: "overdue"})
+	require.NoError(t, err)
+	require.Len(t, overdue.Items, 1)
+	require.Equal(t, lateGameID, overdue.Items[0].ID)
+
+	visible, err := s.FindBusinessInstances(ctx, "", oldCenter.Instance, 10)
+	require.NoError(t, err)
+	require.Empty(t, visible.Items)
+	template, err := s.FindBusinessInstancesForTemplate(ctx, "", "", "template", 1)
+	require.NoError(t, err)
+	require.Len(t, template.Items, 1)
+	require.Equal(t, liveCenterID, template.Items[0].ID)
+	require.Empty(t, template.Next)
+
+	historic, err := s.BusinessInstance(ctx, oldCenterID)
+	require.NoError(t, err)
+	require.Equal(t, oldBound.Binding, historic.Binding)
+	require.Equal(t, note, historic.Note)
+	require.NoError(t, s.Ingest(ctx, []model.Sample{oldSample}))
+
+	resumed, err := s.BusinessDirectory(ctx, BusinessDirectoryFilter{Limit: 10, Query: oldCenter.Instance})
+	require.NoError(t, err)
+	require.Len(t, resumed.Items, 1)
+	item := resumed.Items[0]
+	require.Equal(t, oldCenterID, item.ID)
+	require.Equal(t, historic.FirstSeen, item.FirstSeen)
+	require.Greater(t, item.LastSeen, historic.LastSeen)
+	require.Equal(t, historic.Binding, item.Binding)
+	require.Equal(t, historic.Note, item.Note)
+}
+
 func TestBusinessDirectoryPlatformFacetsAndPaging(t *testing.T) {
 	s, err := Open(filepath.Join(t.TempDir(), "catalog.db"))
 	require.NoError(t, err)

@@ -8,10 +8,15 @@ SDK series indexes are normalized across a plot on cloned metadata; authored fix
 values, reported/observed addresses and operator descriptions. `environment`, `platform`,
 `role=all|game|gateway|sdk|center`, `report=recent|overdue` and `sort=server|recent|host`
 apply before pagination. Limits are 1–100. Platform, role and reporting counts each apply the other filters
-and count the complete filtered catalog. A recent report arrived within 90 seconds. The filter measures report freshness.
-Cursors are tied to filters
-and sort; a live recent-report sort may move
-when new observations arrive. Default natural server sorting is stable. Template-scoped legacy pagination is unchanged.
+and count the complete filtered set. A recent report arrived within 90 seconds. The filter measures report freshness.
+
+After 48 hours without an accepted report, an instance leaves the directory and the instance search results,
+including template-scoped results. The cutoff uses the receiver's last observed arrival time. History, direct
+instance links, notes and bindings remain available under the same ID. A new report restores the instance to list
+results. Catalog capacity still counts retained identities.
+
+Cursors are tied to filters and sorting. Recent-report ordering can change when new observations arrive, and a
+cursor can expire when its instance leaves the list. Default natural server sorting is stable.
 
 The read-only `platform` field groups known channel aliases (for example `minigame-wechat` and `wechat`),
 keeps original channel labels on the identity, and exposes an unknown channel as `custom:<reported channel>`.

@@ -33,8 +33,7 @@ type BusinessDirectoryPage struct {
 	Environments []string       `json:"environments"`
 }
 
-// BusinessDirectory filters the bounded catalog before paging. The legacy
-// template-scoped cursor API remains unchanged.
+// BusinessDirectory filters recently observed catalog identities before paging.
 func (s *Store) BusinessDirectory(ctx context.Context, f BusinessDirectoryFilter) (BusinessDirectoryPage, error) {
 	page := BusinessDirectoryPage{
 		BusinessInstancePage: BusinessInstancePage{Items: []model.BusinessInstance{}, Capacity: BusinessInstanceLimit},
@@ -81,14 +80,16 @@ func (s *Store) BusinessDirectory(ctx context.Context, f BusinessDirectoryFilter
 			return page, errors.New("invalid directory cursor")
 		}
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+businessColumns+` FROM business_instances ORDER BY id LIMIT ?`, BusinessInstanceLimit)
+	now := time.Now()
+	cutoffMillis := now.Add(-businessInstanceRetireAfter).UnixMilli()
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+businessColumns+` FROM business_instances WHERE last_seen>? ORDER BY id LIMIT ?`, cutoffMillis, BusinessInstanceLimit)
 	if err != nil {
 		return page, err
 	}
 	items := []model.BusinessInstance{}
 	environments := map[string]bool{}
 	query := strings.ToLower(strings.TrimSpace(f.Query))
-	now := time.Now().UnixMilli()
+	nowMillis := now.UnixMilli()
 	for rows.Next() {
 		item, e := s.scanBusiness(rows)
 		if e != nil {
@@ -114,7 +115,7 @@ func (s *Store) BusinessDirectory(ctx context.Context, f BusinessDirectoryFilter
 		matchesRole := f.Role == "all" || f.Role == role
 		matchesPlatform := f.Platform == "" || f.Platform == item.Platform
 		report := "overdue"
-		if item.LastSeen > 0 && item.LastSeen <= now+30000 && now-item.LastSeen <= 90000 {
+		if item.LastSeen > 0 && item.LastSeen <= nowMillis+30000 && nowMillis-item.LastSeen <= 90000 {
 			report = "recent"
 		}
 		if matchesRole && matchesPlatform {
@@ -140,7 +141,10 @@ func (s *Store) BusinessDirectory(ctx context.Context, f BusinessDirectoryFilter
 	if err != nil {
 		return page, err
 	}
-	page.AtCapacity = page.Total >= BusinessInstanceLimit
+	page.AtCapacity, err = s.businessInstancesAtCapacity(ctx)
+	if err != nil {
+		return page, err
+	}
 	page.Matched = len(items)
 	for env := range environments {
 		page.Environments = append(page.Environments, env)

@@ -16,6 +16,9 @@ import (
 
 const BusinessInstanceLimit = 4096
 
+// Instances inactive for this long leave list results but keep their catalog records.
+const businessInstanceRetireAfter = 48 * time.Hour
+
 var ErrBusinessBindingConflict = errors.New("business dashboard binding changed; reload before saving")
 
 func (s *Store) initializeBusinessInstances() error {
@@ -154,7 +157,8 @@ func (s *Store) findBusinessInstances(ctx context.Context, after, query, templat
 			return page, errors.New("invalid instance cursor")
 		}
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+businessColumns+` FROM business_instances WHERE id>? AND (?='' OR (binding_mode='inherit' AND dashboard_id=?)) AND (?='' OR instr(lower(identity),lower(?))>0 OR instr(reported_ip,?)>0 OR instr(observed_ip,?)>0 OR id IN (SELECT value FROM json_each(?))) ORDER BY id LIMIT ?`, after, templateID, templateID, query, query, query, query, s.businessInstanceNameSearch(query), limit+1)
+	cutoffMillis := time.Now().Add(-businessInstanceRetireAfter).UnixMilli()
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+businessColumns+` FROM business_instances WHERE id>? AND last_seen>? AND (?='' OR (binding_mode='inherit' AND dashboard_id=?)) AND (?='' OR instr(lower(identity),lower(?))>0 OR instr(reported_ip,?)>0 OR instr(observed_ip,?)>0 OR id IN (SELECT value FROM json_each(?))) ORDER BY id LIMIT ?`, after, cutoffMillis, templateID, templateID, query, query, query, query, s.businessInstanceNameSearch(query), limit+1)
 	if err != nil {
 		return page, err
 	}
@@ -175,10 +179,14 @@ func (s *Store) findBusinessInstances(ctx context.Context, after, query, templat
 		page.Items = page.Items[:limit]
 		page.Next = page.Items[limit-1].ID
 	}
-	var count int
-	err = s.DB.QueryRowContext(ctx, `SELECT count(*) FROM business_instances`).Scan(&count)
-	page.AtCapacity = count >= BusinessInstanceLimit
+	page.AtCapacity, err = s.businessInstancesAtCapacity(ctx)
 	return page, err
+}
+
+func (s *Store) businessInstancesAtCapacity(ctx context.Context) (bool, error) {
+	var count int
+	err := s.DB.QueryRowContext(ctx, `SELECT count(*) FROM business_instances`).Scan(&count)
+	return count >= BusinessInstanceLimit, err
 }
 
 // Bindings never grant dashboard permissions and never rewrite the template.

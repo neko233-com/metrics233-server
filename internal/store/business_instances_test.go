@@ -107,6 +107,10 @@ func TestBusinessInstancesCapacityRefreshAndAuxiliaryFailure(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, page.AtCapacity)
 	require.Len(t, page.Items, 1)
+	directory, err := s.BusinessDirectory(ctx, BusinessDirectoryFilter{Limit: 50})
+	require.NoError(t, err)
+	require.True(t, directory.AtCapacity)
+	require.Equal(t, 1, directory.Total)
 	// Catalog failure cannot turn a committed sample into an ingest retry.
 	_, err = s.DB.Exec(`DROP TABLE business_instances`)
 	require.NoError(t, err)

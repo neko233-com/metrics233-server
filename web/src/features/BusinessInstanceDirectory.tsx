@@ -223,7 +223,7 @@ export default function BusinessInstanceDirectory({ active, select, reload, tick
     <header className="business-directory-heading">
       <div className="business-title-line">
         <h1>{text("Server directory", "服务器列表")}</h1>
-        {result && <span>{result.page.total} {text("registered instances", "个实例")}</span>}
+        {result && <span>{result.page.total} {text("instances", "个实例")}</span>}
       </div>
       <Button className="business-refresh" disabled={loading} onClick={() => {
         setRevision(value => value + 1);
@@ -287,7 +287,7 @@ export default function BusinessInstanceDirectory({ active, select, reload, tick
       {(query || platform || environment || role !== "all" || report) && <Button onClick={clearFilters}>{text("Clear filters", "清除筛选")}</Button>}
     </div>}
     {displayed && <footer className="business-directory-footer">
-      <p><Info size={15} aria-hidden="true" />{text("Last report shows when data arrived. Check server details for health.", "最近上报显示收到数据的时间。运行情况请查看服务器详情。")}</p>
+      <p><Info size={15} aria-hidden="true" />{text("Instances leave this list after 48 hours without a report and return when reporting resumes.", "连续 48 小时未上报的实例移出列表，恢复上报后重新显示。")}</p>
       {previous.length > 0 || displayed.next_cursor ? <div className="business-directory-paging">
         <Button size="sm" disabled={!previous.length || loading} onClick={() => {
           setCursor(previous.at(-1) || ""); setPrevious(previous.slice(0, -1));
