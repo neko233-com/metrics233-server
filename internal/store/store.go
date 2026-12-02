@@ -16,14 +16,16 @@ import (
 )
 
 type Store struct {
-	DB             *sql.DB
-	Path           string
-	Backend        MetricBackend
-	Telemetry      *TelemetryStore
-	secretKey      []byte
-	organizationID int64
-	pluginRegistry *Store
-	retentionMu    sync.Mutex
+	DB                          *sql.DB
+	Path                        string
+	Backend                     MetricBackend
+	Telemetry                   *TelemetryStore
+	secretKey                   []byte
+	organizationID              int64
+	pluginRegistry              *Store
+	retentionMu                 sync.Mutex
+	businessInstanceNames       map[model.BusinessIdentity]string
+	businessInstanceFormerNames map[model.BusinessIdentity]string
 }
 
 // OrganizationID is the immutable owner of this physical control-plane store.
@@ -296,6 +298,7 @@ CREATE TABLE IF NOT EXISTS app_settings(id TEXT PRIMARY KEY,payload TEXT NOT NUL
 }
 
 func (s *Store) Ingest(ctx context.Context, samples []model.Sample) error {
+	samples = s.normalizeBusinessInstanceNames(samples)
 	if s.Backend != nil {
 		if err := s.Backend.Ingest(ctx, samples); err != nil {
 			return err

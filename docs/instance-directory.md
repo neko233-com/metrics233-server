@@ -21,6 +21,17 @@ Center server cards and detail headings show the reported channel and environmen
 `taptap-release`. The shared Center uses its reported instance ID and the shared SDK uses
 the title `sdk-server`. Details label the reported `instance` field as the instance ID.
 
+For an in-place reporting name change, set `METRICSPANEL_BUSINESS_INSTANCE_RENAMES` before startup
+to a JSON array of entries with a complete original `identity` and a new `name`.
+
+```json
+[{"identity":{"service":"example","role":"sdk","serverId":"shared","environment":"shared","channel":"shared","instance":"old-sdk","implementation":"go"},"name":"new-sdk"}]
+```
+
+Both sender names update the original directory ID, dashboard binding and notes. New metric samples
+use the configured name. The built-in `business_scope` selector includes samples under both names.
+Exact PromQL label filters select their corresponding series. Configure the receiver before changing the sender.
+
 Cards query bounded numeric summaries in a fixed number of engine queries, independently of card count. Host
 resources require an explicit managed-host or exporter association; NAT/label addresses never infer that association.
 Missing, stale or failed observations remain unknown. Refresh preserves mounted cards for the same filter scope;

@@ -90,7 +90,7 @@ func (s *Store) BusinessDirectory(ctx context.Context, f BusinessDirectoryFilter
 	query := strings.ToLower(strings.TrimSpace(f.Query))
 	now := time.Now().UnixMilli()
 	for rows.Next() {
-		item, e := scanBusiness(rows)
+		item, e := s.scanBusiness(rows)
 		if e != nil {
 			rows.Close()
 			return page, e

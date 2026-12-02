@@ -268,6 +268,7 @@ func businessTrafficExpr(role, direction, selector, window, operation string) st
 
 func (s *Server) businessCardSummaries(ctx context.Context, items []model.BusinessInstance, at time.Time) map[string]*businessCardSummary {
 	out := map[string]*businessCardSummary{}
+	preferredNames := map[string]string{}
 	if len(items) == 0 {
 		return out
 	}
@@ -277,6 +278,9 @@ func (s *Server) businessCardSummaries(ctx context.Context, items []model.Busine
 			scope = "http"
 		}
 		out[item.ID] = &businessCardSummary{TrafficScope: scope}
+		if item.FormerInstance != "" {
+			preferredNames[item.ID] = item.Identity.Instance
+		}
 	}
 	bindings, err := s.Store.BusinessHostBindings(ctx)
 	if err != nil {
@@ -383,9 +387,17 @@ func (s *Server) businessCardSummaries(ctx context.Context, items []model.Busine
 		for _, role := range []string{"logic", "game", "gateway", "sdk", "center"} {
 			parts = append(parts, businessTrafficExpr(role, direction, `{role=`+strconv.Quote(role)+`}`, "2m", "rate"))
 		}
+		currentNames := map[string]bool{}
 		s.cardVector(ctx, strings.Join(parts, " or "), at, func(labels map[string]string, v float64) {
-			i := model.BusinessIdentity{Service: labels["service"], Role: labels["role"], ServerID: labels["serverId"], Environment: labels["environment"], Channel: labels["channel"], Instance: labels["instance"], Implementation: labels["implementation"]}
-			if card := out[store.BusinessInstanceID(i)]; card != nil {
+			id := s.Store.BusinessInstanceRecordID(labels)
+			if card := out[id]; card != nil {
+				if name := preferredNames[id]; name != "" {
+					isCurrent := labels["instance"] == name
+					if !isCurrent && currentNames[id] {
+						return
+					}
+					currentNames[id] = isCurrent
+				}
 				if direction == "receive" {
 					card.Receive = &v
 				} else {

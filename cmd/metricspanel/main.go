@@ -1487,6 +1487,9 @@ func serve(args []string) error {
 		return err
 	}
 	defer storage.Close()
+	if err := storage.ConfigureBusinessInstanceRenames(context.Background(), os.Getenv("METRICSPANEL_BUSINESS_INSTANCE_RENAMES")); err != nil {
+		return err
+	}
 	var authHandler *localauth.Handler
 	var setupRequired bool
 	if *authMode == "local" {

@@ -25,8 +25,12 @@ CREATE TABLE IF NOT EXISTS business_instance_notes(instance_id TEXT PRIMARY KEY 
 	return err
 }
 
+func businessIdentityFromLabels(labels map[string]string) model.BusinessIdentity {
+	return model.BusinessIdentity{Service: labels["service"], Role: labels["role"], ServerID: labels["serverId"], Environment: labels["environment"], Channel: labels["channel"], Instance: labels["instance"], Implementation: labels["implementation"]}
+}
+
 func businessIdentity(labels map[string]string) (model.BusinessIdentity, bool) {
-	i := model.BusinessIdentity{Service: labels["service"], Role: labels["role"], ServerID: labels["serverId"], Environment: labels["environment"], Channel: labels["channel"], Instance: labels["instance"], Implementation: labels["implementation"]}
+	i := businessIdentityFromLabels(labels)
 	if i.Service == "" || i.Instance == "" || i.ServerID == "" || (i.Role != "gateway" && i.Role != "logic" && i.Role != "game" && i.Role != "sdk" && i.Role != "center") {
 		return i, false
 	}
@@ -53,6 +57,7 @@ func (s *Store) RecordBusinessInstances(ctx context.Context, samples []model.Sam
 		if !ok {
 			continue
 		}
+		identity = s.businessInstanceCatalogIdentity(identity)
 		id := BusinessInstanceID(identity)
 		reported := ""
 		if value, err := CanonicalReportingAddress(sample.Labels["ip"]); err == nil {
@@ -94,18 +99,22 @@ COALESCE((SELECT version FROM business_instance_notes n WHERE n.instance_id=busi
 COALESCE((SELECT description FROM business_instance_notes n WHERE n.instance_id=business_instances.id),''),
 COALESCE((SELECT updated_at FROM business_instance_notes n WHERE n.instance_id=business_instances.id),0)`
 
-func scanBusiness(row interface{ Scan(...any) error }) (model.BusinessInstance, error) {
+func (s *Store) scanBusiness(row interface{ Scan(...any) error }) (model.BusinessInstance, error) {
 	var item model.BusinessInstance
 	var raw string
 	err := row.Scan(&item.ID, &raw, &item.ReportedIP, &item.ObservedIP, &item.FirstSeen, &item.LastSeen, &item.Binding.Version, &item.Binding.Mode, &item.Binding.DashboardID, &item.Note.Version, &item.Note.Description, &item.Note.UpdatedAt)
 	if err == nil {
 		err = json.Unmarshal([]byte(raw), &item.Identity)
 		item.Platform = model.BusinessPlatform(item.Identity.Channel)
+		if name := s.businessInstanceNames[item.Identity]; name != "" {
+			item.FormerInstance = item.Identity.Instance
+			item.Identity.Instance = name
+		}
 	}
 	return item, err
 }
 func (s *Store) BusinessInstance(ctx context.Context, id string) (model.BusinessInstance, error) {
-	return scanBusiness(s.DB.QueryRowContext(ctx, `SELECT `+businessColumns+` FROM business_instances WHERE id=?`, id))
+	return s.scanBusiness(s.DB.QueryRowContext(ctx, `SELECT `+businessColumns+` FROM business_instances WHERE id=?`, id))
 }
 
 type BusinessInstancePage struct {
@@ -145,12 +154,12 @@ func (s *Store) findBusinessInstances(ctx context.Context, after, query, templat
 			return page, errors.New("invalid instance cursor")
 		}
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+businessColumns+` FROM business_instances WHERE id>? AND (?='' OR (binding_mode='inherit' AND dashboard_id=?)) AND (?='' OR instr(lower(identity),lower(?))>0 OR instr(reported_ip,?)>0 OR instr(observed_ip,?)>0) ORDER BY id LIMIT ?`, after, templateID, templateID, query, query, query, query, limit+1)
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+businessColumns+` FROM business_instances WHERE id>? AND (?='' OR (binding_mode='inherit' AND dashboard_id=?)) AND (?='' OR instr(lower(identity),lower(?))>0 OR instr(reported_ip,?)>0 OR instr(observed_ip,?)>0 OR id IN (SELECT value FROM json_each(?))) ORDER BY id LIMIT ?`, after, templateID, templateID, query, query, query, query, s.businessInstanceNameSearch(query), limit+1)
 	if err != nil {
 		return page, err
 	}
 	for rows.Next() {
-		item, err := scanBusiness(rows)
+		item, err := s.scanBusiness(rows)
 		if err != nil {
 			rows.Close()
 			return page, err
@@ -202,7 +211,7 @@ func (s *Store) BindBusinessDashboard(ctx context.Context, id string, binding mo
 	if changed != 1 {
 		return model.BusinessInstance{}, ErrBusinessBindingConflict
 	}
-	item, err := scanBusiness(tx.QueryRowContext(ctx, `SELECT `+businessColumns+` FROM business_instances WHERE id=?`, id))
+	item, err := s.scanBusiness(tx.QueryRowContext(ctx, `SELECT `+businessColumns+` FROM business_instances WHERE id=?`, id))
 	if err != nil {
 		return item, err
 	}

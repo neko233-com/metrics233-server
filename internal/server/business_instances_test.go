@@ -14,6 +14,85 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestBusinessInstanceRenameKeepsIdentityNotesAndHistory(t *testing.T) {
+	db, h := setup(t, "")
+	ctx := t.Context()
+	original := model.BusinessIdentity{
+		Service: "example", Role: "sdk", ServerID: "shared", Channel: "shared", Environment: "shared",
+		Instance: "old-sdk", Implementation: "go",
+	}
+	renamed := original
+	renamed.Instance = "new-sdk"
+	id := store.BusinessInstanceID(original)
+	now := time.Now().UnixMilli()
+	push := func(identity model.BusinessIdentity, ms int64, value float64) {
+		t.Helper()
+		samples := []model.Sample{{Name: "rename_fixture", Labels: identity.Labels(), Value: value, Timestamp: ms}}
+		body, err := json.Marshal(map[string]any{"samples": samples})
+		require.NoError(t, err)
+		response := call(h, "POST", "/api/v1/ingest", string(body), "", "")
+		require.Equal(t, 200, response.Code, response.Body.String())
+	}
+	push(original, now-120_000, 1)
+	_, err := db.SaveBusinessNote(ctx, id, model.BusinessNote{Description: "keep the instance note"})
+	require.NoError(t, err)
+	_, err = db.SaveDashboard(ctx, model.Dashboard{ID: "rename-template", Name: "Rename test"})
+	require.NoError(t, err)
+	_, err = db.BindBusinessDashboard(ctx, id, model.BusinessBinding{Mode: "inherit", DashboardID: "rename-template"})
+	require.NoError(t, err)
+	config, err := json.Marshal([]map[string]any{{"identity": original, "name": renamed.Instance}})
+	require.NoError(t, err)
+	require.NoError(t, db.ConfigureBusinessInstanceRenames(ctx, string(config)))
+	push(original, now-1000, 2)
+	push(renamed, now, 3)
+	other := original
+	other.Environment = "test"
+	push(other, now, 4)
+
+	page, err := db.FindBusinessInstancesForTemplate(ctx, "", renamed.Instance, "rename-template", 10)
+	require.NoError(t, err)
+	require.Len(t, page.Items, 1)
+	item := page.Items[0]
+	require.Equal(t, id, item.ID)
+	require.Equal(t, renamed, item.Identity)
+	require.Equal(t, "keep the instance note", item.Note.Description)
+	require.Equal(t, "rename-template", item.Binding.DashboardID)
+	directory := call(h, "GET", "/api/v1/business/directory?role=sdk", "", "", "")
+	require.Equal(t, 200, directory.Code, directory.Body.String())
+	var result store.BusinessDirectoryPage
+	require.NoError(t, json.Unmarshal(directory.Body.Bytes(), &result))
+	require.Len(t, result.Items, 2)
+	require.Contains(t, directory.Body.String(), `"instance":"new-sdk"`)
+	require.Contains(t, directory.Body.String(), `"environment":"test"`)
+
+	path := "/api/v1/business/instances/" + id + "/dashboard"
+	view := call(h, "GET", path, "", "", "")
+	require.Equal(t, 200, view.Code, view.Body.String())
+	var payload struct {
+		Dashboard model.Dashboard `json:"dashboard"`
+	}
+	require.NoError(t, json.Unmarshal(view.Body.Bytes(), &payload))
+	var scope string
+	for _, variable := range payload.Dashboard.Variables {
+		if variable.Name == "business_scope" {
+			scope = variable.Current
+			break
+		}
+	}
+	require.Contains(t, scope, `instance=~"new-sdk|old-sdk"`)
+	series, err := db.LoadSeries(ctx, now-120_001, now, []store.Matcher{
+		{Name: "__name__", Value: "rename_fixture", Type: "="},
+		{Name: "environment", Value: "shared", Type: "="},
+	})
+	require.NoError(t, err)
+	require.Len(t, series, 2)
+	counts := map[string]int{}
+	for _, row := range series {
+		counts[row.Labels["instance"]] = len(row.Points)
+	}
+	require.Equal(t, map[string]int{"old-sdk": 1, "new-sdk": 2}, counts)
+}
+
 func TestBusinessInstanceCanonicalObservationTemplateAndAllRegionPages(t *testing.T) {
 	db, h := setup(t, "")
 	labels := map[string]string{"service": "fixture", "role": "logic", "serverId": "0", "instance": "game-0", "environment": "test", "ip": "203.0.113.18"}

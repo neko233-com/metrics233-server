@@ -8,6 +8,7 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -24,6 +25,11 @@ func businessSelector(item model.BusinessInstance) string {
 	labels := item.Identity.Labels()
 	parts := make([]string, 0, len(keys))
 	for _, key := range keys {
+		if key == "instance" && item.FormerInstance != "" {
+			pattern := regexp.QuoteMeta(labels[key]) + "|" + regexp.QuoteMeta(item.FormerInstance)
+			parts = append(parts, key+"=~"+strconv.Quote(pattern))
+			continue
+		}
 		parts = append(parts, key+"="+strconv.Quote(labels[key]))
 	}
 	return strings.Join(parts, ",")

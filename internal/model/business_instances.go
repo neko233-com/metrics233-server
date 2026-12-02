@@ -73,6 +73,8 @@ type BusinessInstance struct {
 	LastSeen   int64            `json:"last_seen"`
 	Binding    BusinessBinding  `json:"binding"`
 	Note       BusinessNote     `json:"note"`
+	// FormerInstance is retained for dashboard selectors spanning a configured rename.
+	FormerInstance string `json:"-"`
 }
 
 // BusinessNote belongs to the operator, never to a reporting identity.
