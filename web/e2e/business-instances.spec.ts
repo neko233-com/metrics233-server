@@ -178,6 +178,11 @@ test("platform facets discover new channels and window one server per row", asyn
       role: index === 31 ? "center" : "logic",
     },
   }));
+  samples.push({
+    name: "game_players_online",
+    labels: { ...baseLabels("platform-facet", "intranet"), serverId: "133", instance: "platform-facet-editor", channel: "intranet" },
+    value: 1,
+  });
   expect((await page.request.post(service.url + "/api/v1/ingest", { headers, data: { samples } })).ok()).toBeTruthy();
   await open(page, service);
   const search = page.getByRole("searchbox", { name: "Search all instances" });
@@ -201,7 +206,19 @@ test("platform facets discover new channels and window one server per row", asyn
   await filters.getByRole("button", { name: "TapTap", exact: true }).click();
   await expect(page.getByRole("article", { name: "Game server 131", exact: true })).toBeVisible();
   await expect(page.locator("article [data-platform=taptap]")).toHaveText("TapTap");
-  await filters.getByRole("combobox", { name: "More platforms" }).selectOption("custom:studio-preview");
+  const morePlatforms = filters.getByRole("combobox", { name: "More platforms" });
+  await morePlatforms.selectOption({ label: "dev (1)" });
+  await expect(morePlatforms).toHaveValue("custom:intranet");
+  const dev = page.getByRole("article", { name: "Game server 133", exact: true });
+  await expect(dev.locator(".business-platform-badge")).toHaveText("dev");
+  await expect(page.getByRole("region", { name: "Business instances", exact: true }).getByRole("article")).toHaveCount(1);
+  await dev.getByRole("button", { name: /^Open Game server 133 / }).click();
+  const devBadge = page.getByRole("region", { name: "Instance dashboard" }).locator(".business-platform-badge");
+  await expect(devBadge).toHaveText("dev");
+  await expect(devBadge).toHaveAttribute("title", "dev");
+  await page.getByRole("button", { name: "Back to server list", exact: true }).click();
+
+  await morePlatforms.selectOption("custom:studio-preview");
   const customTitle = "Control server - studio-preview-audit";
   const custom = page.getByRole("article", { name: customTitle, exact: true });
   await expect(custom).toBeVisible();

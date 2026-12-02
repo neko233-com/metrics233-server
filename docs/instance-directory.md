@@ -21,7 +21,7 @@ cursor can expire when its instance leaves the list. Default natural server sort
 The read-only `platform` field groups known channel aliases (for example `minigame-wechat` and `wechat`),
 keeps original channel labels on the identity, and exposes an unknown channel as `custom:<reported channel>`.
 Missing channels are `unassigned`. The UI discovers additional platforms automatically and offers them under
-More platforms. It uses one row per instance at every width and windows rows within larger result pages.
+More platforms. The legacy `intranet` platform is labeled `dev` in the console and retains its existing filter key. It uses one row per instance at every width and windows rows within larger result pages.
 Center server cards and detail headings show the reported channel and environment, such as
 `taptap-release`. The shared Center uses its reported instance ID and the shared SDK uses
 the title `sdk-server`. Details label the reported `instance` field as the instance ID.

@@ -22,15 +22,19 @@ function platformInfo(platform: string) {
   return Object.hasOwn(platforms, platform) ? platforms[platform] : undefined;
 }
 
+function displayChannel(channel: string): string {
+  return channel.toLowerCase() === "intranet" ? "dev" : channel;
+}
+
 export function platformName(platform: string): string {
   const labels = platformInfo(platform);
-  return labels ? labels[getLocale() === "zh" ? 1 : 0] : platform.replace(/^custom:/, "");
+  return labels ? labels[getLocale() === "zh" ? 1 : 0] : displayChannel(platform.replace(/^custom:/, ""));
 }
 
 export function PlatformBadge({ platform, channel }: { platform: string; channel?: string }) {
   const info = platformInfo(platform);
   const Icon = info?.[2] || Tags;
-  return <span className="business-platform-badge" data-platform={info ? platform : "custom"} title={channel || undefined}>
+  return <span className="business-platform-badge" data-platform={info ? platform : "custom"} title={channel ? displayChannel(channel) : undefined}>
     <Icon size={14} aria-hidden="true" /><span>{platformName(platform)}</span>
   </span>;
 }
