@@ -7,9 +7,17 @@ export type DirectorySort = "server" | "recent" | "host";
 export type ReportState = "recent" | "overdue";
 
 export function instanceTitle(identity: BusinessIdentity, chinese: boolean): string {
+  if (identity.role === "center") {
+    const channel = identity.channel.trim();
+    const environment = identity.environment.trim();
+    const scope = channel === "shared" && environment === "shared"
+      ? (chinese ? "共享" : "shared")
+      : [channel, environment].filter(Boolean).join("-") || identity.instance || identity.serverId;
+    return `${chinese ? "中心服务器" : "Control server"} - ${scope}`;
+  }
   const role = identity.role === "gateway" ? (chinese ? "网关" : "Gateway")
     : ["logic", "game"].includes(identity.role) ? (chinese ? "游戏服" : "Game server")
-    : identity.role === "center" ? (chinese ? "中心服" : "Control server") : identity.role === "sdk" ? "SDK" : identity.service;
+    : identity.role === "sdk" ? "SDK" : identity.service;
   return `${role} ${identity.serverId}`.trim();
 }
 
