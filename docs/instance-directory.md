@@ -18,7 +18,8 @@ keeps original channel labels on the identity, and exposes an unknown channel as
 Missing channels are `unassigned`. The UI discovers additional platforms automatically and offers them under
 More platforms. It uses one row per instance at every width and windows rows within larger result pages.
 Center server cards and detail headings show the reported channel and environment, such as
-`taptap-release`, and use the shared label for the shared scope.
+`taptap-release`. The shared Center uses its reported instance ID and the shared SDK uses
+the title `sdk-server`. Details label the reported `instance` field as the instance ID.
 
 Cards query bounded numeric summaries in a fixed number of engine queries, independently of card count. Host
 resources require an explicit managed-host or exporter association; NAT/label addresses never infer that association.

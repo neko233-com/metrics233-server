@@ -219,6 +219,8 @@ test("platform facets discover new channels and window one server per row", asyn
   await page.screenshot({ path: info.outputPath("server-directory-mobile.png"), animations: "disabled" });
   await custom.getByRole("button", { name: /^Open Control server/ }).click();
   await expect(page.getByRole("heading", { name: customTitle, exact: true })).toBeVisible();
+  await page.getByText("Instance identity and source IPs", { exact: true }).click();
+  await expect(page.locator(".business-instance-scope").getByText("Instance ID", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Instance dashboard" }).locator(".business-platform-badge")).toHaveText("studio-preview");
   await page.getByRole("button", { name: "Back to server list", exact: true }).click();
   await expect(custom).toBeVisible();
@@ -227,7 +229,8 @@ test("platform facets discover new channels and window one server per row", asyn
 test("Chinese is the first-visit language and the Home links name the destination", async ({ page, service }, info) => {
   const samples = [
     { name: "center_scope_fixture", labels: { ...baseLabels("ui-center", "release"), role: "center", serverId: "center", channel: "taptap", instance: "ui-center-taptap-release" }, value: 1 },
-    { name: "center_scope_fixture", labels: { ...baseLabels("ui-center", "shared"), role: "center", serverId: "center", channel: "shared", instance: "ui-center-shared" }, value: 1 },
+    { name: "center_scope_fixture", labels: { ...baseLabels("ui-center", "shared"), role: "center", serverId: "center", channel: "shared", instance: "center-shared" }, value: 1 },
+    { name: "sdk_shared_fixture", labels: { ...baseLabels("ui-sdk", "shared"), role: "sdk", serverId: "fixture-shared", channel: "shared", instance: "ui-sdk-shared" }, value: 1 },
   ];
   expect((await page.request.post(service.url + "/api/v1/ingest", {
     headers: { Authorization: "Bearer " + service.token }, data: { samples },
@@ -239,9 +242,12 @@ test("Chinese is the first-visit language and the Home links name the destinatio
   await page.getByRole("navigation", { name: "常用功能" }).getByRole("link", { name: /^服务器/ }).click();
   await expect(page.getByRole("heading", { name: "服务器列表", exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("server-directory-desktop.png") });
-  await page.getByRole("group", { name: "服务类型" }).getByRole("button", { name: /^中心服/ }).click();
+  const roles = page.getByRole("group", { name: "服务类型" });
+  await roles.getByRole("button", { name: /^SDK 服务/ }).click();
+  await expect(page.getByRole("article", { name: "sdk-server", exact: true })).toContainText("ui-sdk-shared");
+  await roles.getByRole("button", { name: /^中心服/ }).click();
   await expect(page.getByRole("article", { name: "中心服务器 - taptap-release", exact: true })).toBeVisible();
-  await expect(page.getByRole("article", { name: "中心服务器 - 共享", exact: true })).toBeVisible();
+  await expect(page.getByRole("article", { name: "center-shared", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Switch language" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.reload();
